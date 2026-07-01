@@ -195,3 +195,123 @@
   -webkit-transition: background-position .7s;
   transition: background-position .7s;
 }
+
+/* Mobile responsive adjustments for star ratings */
+@media (max-width: 576px) {
+  .starability-slot {
+    width: 120px !important;
+    min-height: 50px !important;
+  }
+  
+  .starability-slot > label {
+    width: 24px !important;
+    height: 24px !important;
+    background-size: 24px auto !important;
+  }
+  
+  .starability-slot > label::before {
+    height: 24px !important;
+    background-size: 24px auto !important;
+  }
+  
+  .starability-result {
+    width: 120px !important;
+    height: 24px !important;
+    background-size: 24px auto !important;
+  }
+  
+  .starability-result:after {
+    height: 24px !important;
+    background-size: 24px auto !important;
+  }
+  
+  .starability-result[data-rating="5"]::after {
+    width: 120px !important;
+  }
+  
+  .starability-result[data-rating="4"]::after {
+    width: 96px !important;
+  }
+  
+  .starability-result[data-rating="3"]::after {
+    width: 72px !important;
+  }
+  
+  .starability-result[data-rating="2"]::after {
+    width: 48px !important;
+  }
+  
+  .starability-result[data-rating="1"]::after {
+    width: 24px !important;
+  }
+  
+  .starability-slot > label:nth-of-type(5)::before {
+    width: 96px !important;
+    left: -96px !important;
+  }
+  
+  .starability-slot > label:nth-of-type(4)::before {
+    width: 72px !important;
+    left: -72px !important;
+  }
+  
+  .starability-slot > label:nth-of-type(3)::before {
+    width: 48px !important;
+    left: -48px !important;
+  }
+  
+  .starability-slot > label:nth-of-type(2)::before {
+    width: 24px !important;
+    left: -24px !important;
+  }
+  
+  .starability-slot > label:nth-of-type(1)::before {
+    width: 0px !important;
+    left: 0px !important;
+  }
+}
+
+/* Tablet adjustments */
+@media (min-width: 577px) and (max-width: 768px) {
+  .starability-slot {
+    width: 135px;
+    min-height: 55px;
+  }
+  
+  .starability-slot > label {
+    width: 27px;
+    height: 27px;
+    background-size: 27px auto;
+  }
+  
+  .starability-result {
+    width: 135px;
+    height: 27px;
+    background-size: 27px auto;
+  }
+  
+  .starability-result:after {
+    height: 27px;
+    background-size: 27px auto;
+  }
+  
+  .starability-result[data-rating="5"]::after {
+    width: 135px;
+  }
+  
+  .starability-result[data-rating="4"]::after {
+    width: 108px;
+  }
+  
+  .starability-result[data-rating="3"]::after {
+    width: 81px;
+  }
+  
+  .starability-result[data-rating="2"]::after {
+    width: 54px;
+  }
+  
+  .starability-result[data-rating="1"]::after {
+    width: 27px;
+  }
+}

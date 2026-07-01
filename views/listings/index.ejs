@@ -6,7 +6,12 @@
 
   <!-- Filters -->
   <div id="filters">
-    <div class="filters-bar">
+    <!-- Left Arrow -->
+    <button class="filter-scroll-btn filter-scroll-left" id="scrollLeft" aria-label="Scroll left">
+      <i class="fa-solid fa-chevron-left"></i>
+    </button>
+
+    <div class="filters-bar" id="filtersBar">
       <% const categoryFilters = [
         { name: "Trending", icon: "fa-solid fa-fire" },
         { name: "Rooms", icon: "fa-solid fa-bed" },
@@ -23,7 +28,7 @@
 
       <% for (let filter of categoryFilters) { %>
         <a
-          class="text-decoration-none <%= activeCategory === filter.name ? 'text-dark fw-semibold' : 'text-muted' %>"
+          class="filter-link text-decoration-none <%= activeCategory === filter.name ? 'active-filter text-dark fw-semibold' : 'text-muted' %>"
           href="/listings?<%= activeCountry ? `country=${encodeURIComponent(activeCountry)}&` : '' %>category=<%= encodeURIComponent(filter.name) %>"
         >
           <div class="filters">
@@ -34,16 +39,24 @@
       <% } %>
     </div>
 
+    <!-- Right Arrow -->
+    <button class="filter-scroll-btn filter-scroll-right" id="scrollRight" aria-label="Scroll right">
+      <i class="fa-solid fa-chevron-right"></i>
+    </button>
+
     <div class="tax-toggle">
       <div class="form-check form-switch mb-0">
-        <label class="form-check-label me-2" for="switchCheckDefault">Display total after taxes</label>
         <input class="form-check-input" type="checkbox" role="switch" id="switchCheckDefault">
+        <label class="form-check-label" for="switchCheckDefault">
+          <i class="fa-solid fa-indian-rupee-sign me-1"></i>
+          Display prices including taxes
+        </label>
       </div>
     </div>
   </div>
 
   <!-- Listings -->
-  <div class="row row-cols-xl-3 row-cols-md-2 row-cols-1 g-4 mt-2">
+  <div class="row row-cols-xl-3 row-cols-md-2 row-cols-1 g-4 mt-2 listings-grid">
     <% if (allListings.length === 0) { %>
       <div class="col-12">
         <p class="text-muted fs-5 mt-3 mb-0">
@@ -64,10 +77,21 @@
             />
 
             <div class="card-body">
-              <p class="card-text">
-                <b><%= listing.title %></b><br/>
-                &#8377; <%= listing.price.toLocaleString("en-IN") %> / night
-                <i class="tax-info">&nbsp; +18% GST</i>
+              <p class="card-text mb-1">
+                <b><%= listing.title %></b>
+              </p>
+              <p class="card-text text-muted mb-1 card-location">
+                <i class="fa-solid fa-location-dot"></i>
+                <% 
+                  // Extract city (first part before comma) from location
+                  const locationParts = listing.location.split(',');
+                  const city = locationParts[0].trim();
+                %>
+                <%= city %>, <%= listing.country %>
+              </p>
+              <p class="card-text mb-0">
+                <b>&#8377; <%= listing.price.toLocaleString("en-IN") %></b> / night
+                <span class="tax-info text-muted" style="font-size: 0.85rem;">&nbsp; +18% GST</span>
               </p>
             </div>
           </div>
@@ -91,4 +115,57 @@
       }
     }
   });
+
+  // Filter scroll functionality
+  const filtersBar = document.getElementById("filtersBar");
+  const scrollLeftBtn = document.getElementById("scrollLeft");
+  const scrollRightBtn = document.getElementById("scrollRight");
+
+  if (filtersBar && scrollLeftBtn && scrollRightBtn) {
+    const scrollAmount = 200;
+
+    // Update button visibility based on scroll position
+    function updateScrollButtons() {
+      const maxScroll = filtersBar.scrollWidth - filtersBar.clientWidth;
+      
+      if (filtersBar.scrollLeft <= 0) {
+        scrollLeftBtn.style.opacity = "0";
+        scrollLeftBtn.style.pointerEvents = "none";
+      } else {
+        scrollLeftBtn.style.opacity = "1";
+        scrollLeftBtn.style.pointerEvents = "auto";
+      }
+
+      if (filtersBar.scrollLeft >= maxScroll - 1) {
+        scrollRightBtn.style.opacity = "0";
+        scrollRightBtn.style.pointerEvents = "none";
+      } else {
+        scrollRightBtn.style.opacity = "1";
+        scrollRightBtn.style.pointerEvents = "auto";
+      }
+    }
+
+    // Scroll left
+    scrollLeftBtn.addEventListener("click", () => {
+      filtersBar.scrollBy({
+        left: -scrollAmount,
+        behavior: "smooth"
+      });
+    });
+
+    // Scroll right
+    scrollRightBtn.addEventListener("click", () => {
+      filtersBar.scrollBy({
+        left: scrollAmount,
+        behavior: "smooth"
+      });
+    });
+
+    // Update buttons on scroll
+    filtersBar.addEventListener("scroll", updateScrollButtons);
+    
+    // Update buttons on load and resize
+    updateScrollButtons();
+    window.addEventListener("resize", updateScrollButtons);
+  }
 </script>

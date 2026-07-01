@@ -90,8 +90,47 @@ module.exports.renderNewForm = (req, res) => {
   res.render("listings/new.ejs");
 };
 
+// My Listings (for hosts)
+module.exports.myListings = async (req, res) => {
+  const myListings = await Listing.find({ owner: req.user._id }).sort({ createdAt: -1 });
+  const Booking = require("../models/booking");
+  
+  // Get booking stats for each listing
+  const listingsWithStats = await Promise.all(
+    myListings.map(async (listing) => {
+      const bookingCount = await Booking.countDocuments({
+        listing: listing._id,
+        status: { $in: ["confirmed", "completed"] }
+      });
+      const totalRevenue = await Booking.aggregate([
+        {
+          $match: {
+            listing: listing._id,
+            status: { $in: ["confirmed", "completed"] }
+          }
+        },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: "$totalPrice" }
+          }
+        }
+      ]);
+      
+      return {
+        ...listing.toObject(),
+        bookingCount,
+        totalRevenue: totalRevenue[0]?.total || 0
+      };
+    })
+  );
+  
+  res.render("listings/mylistings.ejs", { myListings: listingsWithStats });
+};
+
 module.exports.showListing = async (req, res) => {
   const { id } = req.params;
+  const Booking = require("../models/booking");
 
   const listing = await Listing.findById(id)
     .populate({
@@ -104,8 +143,17 @@ module.exports.showListing = async (req, res) => {
     req.flash("error", "Listing does not exist!");
     return res.redirect("/listings");
   }
+  
+  // Get booking count for this listing
+  let bookingCount = 0;
+  if (req.user && listing.owner && listing.owner._id.equals(req.user._id)) {
+    bookingCount = await Booking.countDocuments({
+      listing: id,
+      status: { $in: ["confirmed", "completed"] }
+    });
+  }
 
-  res.render("listings/show.ejs", { listing });
+  res.render("listings/show.ejs", { listing, bookingCount });
 };
 
 

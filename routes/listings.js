@@ -23,6 +23,9 @@ router
 // New Route
 router.get("/new", isLoggedIn,listingController.renderNewForm);
 
+// My Listings Route (must be before /:id)
+router.get("/mylistings", isLoggedIn, wrapAsync(listingController.myListings));
+
 
 router
   .route("/:id")

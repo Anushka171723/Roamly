@@ -1,22 +1,111 @@
 const User=require("../models/user.js");
+
+// Password validation function
+function validatePassword(password) {
+    const errors = [];
+    
+    if (!password || password.trim().length === 0) {
+        errors.push("Password is required");
+        return errors;
+    }
+    
+    if (password.length < 8) {
+        errors.push("Password must be at least 8 characters long");
+    }
+    
+    // Check for: 1 uppercase, 1 lowercase, 1 number, 1 special character
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumber = /\d/.test(password);
+    const hasSpecialChar = /[@$!%*?&]/.test(password);
+    
+    if (!hasUpperCase || !hasLowerCase || !hasNumber || !hasSpecialChar) {
+        errors.push("Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character (@$!%*?&)");
+    }
+    
+    return errors;
+}
+
+// Check if email exists (for real-time validation)
+module.exports.checkEmail = async (req, res) => {
+    try {
+        const { email } = req.body;
+        const existingUser = await User.findOne({ email: email.toLowerCase() });
+        res.json({ exists: !!existingUser });
+    } catch (error) {
+        res.json({ exists: false });
+    }
+};
+
+// Check if username exists (for real-time validation)
+module.exports.checkUsername = async (req, res) => {
+    try {
+        const { username } = req.body;
+        const existingUser = await User.findOne({ username: username });
+        res.json({ exists: !!existingUser });
+    } catch (error) {
+        res.json({ exists: false });
+    }
+};
+
 module.exports.renderSignupForm=(req,res)=>{
     res.render("users/signup.ejs");
 };
-module.exports.signup=async (req, res) => {
+
+module.exports.signup=async (req, res, next) => {
     try {
-        let { username, email, password } = req.body;
-        const newUser = new User({ email, username });
+        let { username, email, password, confirmPassword } = req.body;
+        
+        console.log("Signup attempt:", { username, email, hasPassword: !!password, hasConfirmPassword: !!confirmPassword });
+        
+        // Check if passwords match
+        if (password !== confirmPassword) {
+            console.log("Error: Passwords do not match");
+            req.flash("error", "Passwords do not match. Please try again.");
+            return res.redirect("/signup");
+        }
+        
+        // Validate password
+        const passwordErrors = validatePassword(password);
+        if (passwordErrors.length > 0) {
+            console.log("Error: Password validation failed:", passwordErrors);
+            req.flash("error", passwordErrors.join(". "));
+            return res.redirect("/signup");
+        }
+        
+        // Check if email already exists
+        const existingEmail = await User.findOne({ email: email.toLowerCase() });
+        if (existingEmail) {
+            console.log("Error: Email already exists:", email);
+            req.flash("error", "An account with this email already exists. Please use a different email or log in.");
+            return res.redirect("/signup");
+        }
+        
+        // Create new user
+        const newUser = new User({ email: email.toLowerCase(), username: username });
         const registeredUser = await User.register(newUser, password);
-        console.log(registeredUser);
+        console.log("User registered successfully:", registeredUser.username);
+        
+        // Auto-login after signup
         req.login(registeredUser,(err)=>{
             if(err){
+                console.log("Error during auto-login:", err);
                 return next(err);
             }
-            req.flash("success","Welcome to Wanderlust!");
+            console.log("User logged in successfully");
+            req.flash("success","🎉 Account created successfully! Welcome to Roamly.");
             res.redirect("/listings");
         });
     } catch (e) {
-        req.flash("error", e.message);
+        console.log("Signup error caught:", e.name, e.message);
+        // Handle username already exists error
+        if (e.name === 'UserExistsError') {
+            req.flash("error", "Username already taken. Please choose a different username.");
+        } else if (e.message) {
+            req.flash("error", `Signup failed: ${e.message}`);
+        } else {
+            req.flash("error", "Something went wrong. Please try again.");
+        }
         res.redirect("/signup");
     }
 };

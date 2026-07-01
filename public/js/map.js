@@ -3,11 +3,31 @@ const map = new mapboxgl.Map({
   container: 'map', // container ID
   style: 'mapbox://styles/mapbox/streets-v12', // style URL
   center: listing.geometry.coordinates, // starting position [lng, lat]
-  zoom: 9 // starting zoom
+  zoom: 12 // zoom in to show nearby roads and neighborhoods
 });
+
 console.log(listing.geometry.coordinates);
-const marker = new mapboxgl.Marker({color: "red"})
-.setLngLat(listing.geometry.coordinates)
-.setPopup(new mapboxgl.Popup({ offset: 25 }) // add popups
-.setHTML(`<h4>${listing.title}</h4><p>Exact loaction will be provided after booking</p>`))
-.addTo(map);
+
+// Create popup with location and category
+const popup = new mapboxgl.Popup({ 
+  offset: 25, 
+  className: 'map-popup-custom',
+  closeButton: true,
+  closeOnClick: false
+})
+.setHTML(`
+  <div class="map-popup-content">
+    <h5 class="map-popup-title">${listing.title}</h5>
+    <p class="map-popup-location">${listing.location}, ${listing.country}</p>
+    <p class="map-popup-info">Exact location revealed after booking.</p>
+  </div>
+`);
+
+// Create marker and add to map
+const marker = new mapboxgl.Marker({color: "#fe424d"})
+  .setLngLat(listing.geometry.coordinates)
+  .setPopup(popup)
+  .addTo(map);
+
+// Open popup automatically when map loads
+marker.togglePopup();

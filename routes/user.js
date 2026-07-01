@@ -5,6 +5,11 @@ const wrapAsync = require("../utils/wrapAsync");
 const passport=require("passport");
 const {saveRedirectUrl}=require("../middleware.js");
 const userController=require("../controller/users.js");
+
+// Real-time validation endpoints
+router.post("/check-email", wrapAsync(userController.checkEmail));
+router.post("/check-username", wrapAsync(userController.checkUsername));
+
 router
 .route("/signup")
 .get(userController.renderSignupForm)

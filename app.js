@@ -10,6 +10,7 @@ const ejsMate = require("ejs-mate");
 const ExpressError = require("./utils/ExpressError.js");
 const listingRouter= require("./routes/listings.js");
 const reviewsRouter = require("./routes/review.js");
+const bookingRouter = require("./routes/bookings.js");
 const session = require("express-session");
 const MongoStore = require("connect-mongo").default;
 const flash = require("connect-flash");
@@ -69,6 +70,18 @@ app.use((req, res, next) => {
   app.locals.currUser=req.user;
   next();
 });
+
+// Host detection middleware
+app.use(async (req, res, next) => {
+  if (req.user) {
+    const Listing = require("./models/listing");
+    const userListings = await Listing.countDocuments({ owner: req.user._id });
+    res.locals.isHost = userListings > 0;
+  } else {
+    res.locals.isHost = false;
+  }
+  next();
+});
 // app.get("/demouser",async(req,res)=>{
 //  let fakeUser=new User({
 //   email:"student@gmail.com",
@@ -105,6 +118,7 @@ app.get("/logout", (req, res) => res.redirect("/users/logout"));
 
 app.use("/listings", listingRouter);
 app.use("/listings/:id/reviews", reviewsRouter);
+app.use("/bookings", bookingRouter);
 
 // 404 handler below
 app.all("*", (req, res, next) => {
