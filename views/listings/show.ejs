@@ -302,7 +302,7 @@
                 </button>
                 <p class="booking-notice">You won't be charged yet</p>
               <% } else { %>
-                <a href="/users/login" class="reserve-btn reserve-btn-login">
+                <a href="/users/login?redirectUrl=<%= encodeURIComponent('/listings/' + listing._id) %>" class="reserve-btn reserve-btn-login">
                   <span>Login to Reserve</span>
                 </a>
                 <p class="booking-notice">Create an account to book this property</p>

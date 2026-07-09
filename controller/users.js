@@ -110,6 +110,12 @@ module.exports.signup=async (req, res, next) => {
     }
 };
 module.exports.renderLoginForm=(req, res) => {
+    const { redirectUrl } = req.query;
+
+    if (redirectUrl && redirectUrl.startsWith("/") && !redirectUrl.startsWith("//")) {
+        req.session.redirectUrl = redirectUrl;
+    }
+
     res.render("users/login.ejs");
 };
 module.exports.login=async (req, res) => {
