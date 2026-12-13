@@ -90,8 +90,8 @@
                 <%= city %>, <%= listing.country %>
               </p>
               <p class="card-text mb-0">
-                <b>&#8377; <%= listing.price.toLocaleString("en-IN") %></b> / night
-                <span class="tax-info text-muted" style="font-size: 0.85rem;">&nbsp; +18% GST</span>
+                <b><%= formatPaise(nightlyPaiseOf(listing)) %></b> / night
+                <span class="tax-info text-muted" style="font-size: 0.85rem;">&nbsp; + fees &amp; taxes</span>
               </p>
             </div>
           </div>

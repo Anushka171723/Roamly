@@ -63,7 +63,7 @@
 
             <div class="listing-price">
               <span class="price-label">Price per night:</span>
-              <span class="price-amount">₹<%= listing.price.toLocaleString("en-IN") %></span>
+              <span class="price-amount"><%= formatPaise(nightlyPaiseOf(listing)) %></span>
             </div>
 
             <!-- Stats -->

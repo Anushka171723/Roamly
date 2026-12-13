@@ -42,11 +42,13 @@
 
         <div class="row">
           <div class="mb-3 col-md-4">
-            <label class="form-label">Price</label>
+            <label class="form-label">Price per night (₹)</label>
             <input
               name="listing[price]"
               placeholder="1200"
               type="number"
+              step="0.01"
+              min="0"
               class="form-control"
             />
           </div>
@@ -70,6 +72,17 @@
             type="text"
             class="form-control"
           />
+        </div>
+
+        <div class="row">
+          <div class="mb-3 col-md-4">
+            <label class="form-label">Max guests</label>
+            <input name="listing[maxGuests]" value="8" type="number" min="1" max="16" class="form-control" />
+          </div>
+          <div class="mb-3 col-md-8">
+            <label class="form-label">Timezone</label>
+            <input name="listing[timezone]" value="Asia/Kolkata" type="text" class="form-control" />
+          </div>
         </div>
 
         <div class="mb-3">

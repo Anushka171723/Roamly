@@ -35,6 +35,8 @@ app.set("views", path.join(__dirname, "views"));
 
 // View helpers
 app.locals.formatPaise = require("./utils/money").formatPaise;
+app.locals.paiseToRupeesString = require("./utils/money").paiseToRupeesString;
+app.locals.nightlyPaiseOf = require("./utils/listingPricing").nightlyPaiseOf;
 
 // Session store reuses the mongoose client once server.js (or a test) connects.
 const clientPromise = new Promise((resolve) => {

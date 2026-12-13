@@ -1,4 +1,5 @@
 require("./env");
+require("./stubs");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 // Load the app (and so every model) before connecting, so the session store's

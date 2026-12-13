@@ -41,12 +41,14 @@ novalidate class="needs-validation" enctype="multipart/form-data">
   </div>
   <div class="row">
     <div class="mb-3 col-4">
-    <label for="price" class="form-label">Price</label>
+    <label for="price" class="form-label">Price per night (₹)</label>
     <input
       id="price"
       name="listing[price]"
-      value="<%= listing.price %>"
+      value="<%= paiseToRupeesString(nightlyPaiseOf(listing)) %>"
       type="number"
+      step="0.01"
+      min="0"
       class="form-control"
     />
   </div>
@@ -71,6 +73,16 @@ novalidate class="needs-validation" enctype="multipart/form-data">
       type="text"
       class="form-control"
     />
+  </div>
+  <div class="row">
+    <div class="mb-3 col-4">
+      <label for="maxGuests" class="form-label">Max guests</label>
+      <input id="maxGuests" name="listing[maxGuests]" value="<%= listing.maxGuests %>" type="number" min="1" max="16" class="form-control" />
+    </div>
+    <div class="mb-3 col-8">
+      <label for="timezone" class="form-label">Timezone</label>
+      <input id="timezone" name="listing[timezone]" value="<%= listing.timezone %>" type="text" class="form-control" />
+    </div>
   </div>
   <div class="mb-3">
     <label for="category" class="form-label">Category</label>

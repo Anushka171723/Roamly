@@ -1,24 +1,22 @@
 const Listing = require("../models/listing");
-const mbxGeocoding = require("@mapbox/mapbox-sdk/services/geocoding");
+const geocoder = require("../utils/geocode");
+const ExpressError = require("../utils/ExpressError");
+const { rupeesToPaise } = require("../utils/money");
+const crypto = require("crypto");
+const bookingConfig = require("../config/booking");
+const { todayInTz, addDays } = require("../utils/dates");
+const { timezoneOf } = require("../utils/listingPricing");
 
-const mapToken = (process.env.MAP_TOKEN || "").trim();
-let geocodingClient = null;
-
-try {
-  if (mapToken) {
-    geocodingClient = mbxGeocoding({ accessToken: mapToken });
-  } else {
-    console.error("MAP_TOKEN is missing. Geocoding features are disabled.");
-  }
-} catch (err) {
-  console.error("Invalid MAP_TOKEN. Geocoding features are disabled:", err.message);
-}
-
-function getGeocodingClient() {
-  if (!geocodingClient) {
-    throw new Error("MAP_TOKEN is missing or invalid in environment variables.");
-  }
-  return geocodingClient;
+// Converts the rupee form fields into the stored shape (integer paise).
+function applyListingForm(listing, form) {
+  const { price, maxGuests, timezone, ...rest } = form;
+  listing.set(rest);
+  const nightlyPaise = rupeesToPaise(price);
+  if (nightlyPaise === null) throw new ExpressError(400, "Invalid price");
+  listing.set("pricing.nightlyPaise", nightlyPaise);
+  listing.price = undefined; // legacy rupee field; paise is the only source of truth now
+  if (maxGuests !== undefined && maxGuests !== "") listing.maxGuests = Number(maxGuests);
+  if (timezone) listing.timezone = timezone;
 }
 
 function escapeRegex(value) {
@@ -153,7 +151,16 @@ module.exports.showListing = async (req, res) => {
     });
   }
 
-  res.render("listings/show.ejs", { listing, bookingCount });
+  // Booking form: date bounds in the listing timezone and a fresh idempotency key.
+  const today = todayInTz(timezoneOf(listing));
+  const bookingWindow = {
+    minCheckIn: today,
+    maxCheckIn: addDays(today, bookingConfig.MAX_ADVANCE_DAYS),
+    minCheckOut: addDays(today, 1),
+  };
+  const idempotencyKey = crypto.randomUUID();
+
+  res.render("listings/show.ejs", { listing, bookingCount, bookingWindow, idempotencyKey });
 };
 
 
@@ -161,19 +168,17 @@ module.exports.showListing = async (req, res) => {
 // ✅ CREATE LISTING
 module.exports.createListings = async (req, res) => {
 
-  const client = getGeocodingClient();
-  let response = await client.forwardGeocode({
-    query: req.body.listing.location,
-    limit: 1,
-  }).send();
+  if (!req.file) throw new ExpressError(400, "Please upload an image for the listing");
+  const geometry = await geocoder.geocode(req.body.listing.location);
 
   let url = req.file.path;
   let filename = req.file.filename;
 
-  const newListing = new Listing(req.body.listing);
+  const newListing = new Listing();
+  applyListingForm(newListing, req.body.listing);
   newListing.owner = req.user._id;
   newListing.image = { url, filename };
-  newListing.geometry = response.body.features[0].geometry;
+  newListing.geometry = geometry;
 
   await newListing.save();
 
@@ -210,18 +215,14 @@ module.exports.updateListing = async (req, res) => {
     return res.redirect(`/listings/${id}`);
   }
 
-  // Update basic fields
-  listing.set(req.body.listing);
+  // Re-geocode only when the location actually changed
+  const locationChanged = req.body.listing.location && req.body.listing.location !== listing.location;
 
-  // 🔥 If location changed → update geometry
-  if (req.body.listing.location) {
-    const client = getGeocodingClient();
-    let response = await client.forwardGeocode({
-      query: req.body.listing.location,
-      limit: 1,
-    }).send();
+  // Update basic fields (price arrives in rupees, stored as paise)
+  applyListingForm(listing, req.body.listing);
 
-    listing.geometry = response.body.features[0].geometry;
+  if (locationChanged) {
+    listing.geometry = await geocoder.geocode(req.body.listing.location);
   }
 
   // Update image if new uploaded

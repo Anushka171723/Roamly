@@ -20,7 +20,7 @@ async function createListing(owner, overrides = {}) {
     title: `Test listing ${seq}`,
     description: "A test listing",
     image: { url: "https://example.test/img.jpg", filename: "test" },
-    price: 1000,
+    pricing: { nightlyPaise: 100000, cleaningFeePaise: 10000 },
     location: "Goa",
     country: "India",
     category: "Rooms",

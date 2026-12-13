@@ -54,7 +54,7 @@
         </div>
         <div class="quick-info-item">
           <i class="fa-solid fa-indian-rupee-sign"></i>
-          <span>₹<%= listing.price.toLocaleString("en-IN") %> / night</span>
+          <span><%= formatPaise(nightlyPaiseOf(listing)) %> / night</span>
         </div>
         <div class="quick-info-item">
           <i class="fa-solid fa-building"></i>
@@ -251,7 +251,7 @@
         <div class="booking-card">
           <div class="booking-card-header">
             <div class="booking-price">
-              <span class="price-amount">₹<%= listing.price.toLocaleString("en-IN") %></span>
+              <span class="price-amount"><%= formatPaise(nightlyPaiseOf(listing)) %></span>
               <span class="price-period">/ night</span>
             </div>
             <div class="booking-rating">
@@ -267,16 +267,18 @@
           <div class="booking-card-body">
             <form class="booking-form" action="/bookings" method="POST">
               <input type="hidden" name="listingId" value="<%= listing._id %>">
+              <!-- Server-generated; a retried submit returns the same booking -->
+              <input type="hidden" name="idempotencyKey" value="<%= idempotencyKey %>">
               
-              <!-- Date Pickers -->
+              <!-- Date Pickers (min/max computed on the server in the listing timezone) -->
               <div class="booking-dates">
                 <div class="date-input-group">
                   <label>CHECK-IN</label>
-                  <input type="date" class="date-input" name="checkIn" id="checkIn" required>
+                  <input type="date" class="date-input" name="checkIn" id="checkIn" min="<%= bookingWindow.minCheckIn %>" max="<%= bookingWindow.maxCheckIn %>" required>
                 </div>
                 <div class="date-input-group">
                   <label>CHECK-OUT</label>
-                  <input type="date" class="date-input" name="checkOut" id="checkOut" required>
+                  <input type="date" class="date-input" name="checkOut" id="checkOut" min="<%= bookingWindow.minCheckOut %>" required>
                 </div>
               </div>
               
@@ -284,14 +286,9 @@
               <div class="guest-selector">
                 <label>GUESTS</label>
                 <select class="guest-input" name="guests" required>
-                  <option value="1">1 guest</option>
-                  <option value="2">2 guests</option>
-                  <option value="3">3 guests</option>
-                  <option value="4">4 guests</option>
-                  <option value="5">5 guests</option>
-                  <option value="6">6 guests</option>
-                  <option value="7">7 guests</option>
-                  <option value="8">8+ guests</option>
+                  <% for (let g = 1; g <= (listing.maxGuests || 8); g++) { %>
+                    <option value="<%= g %>"><%= g %> <%= g === 1 ? 'guest' : 'guests' %></option>
+                  <% } %>
                 </select>
               </div>
               
@@ -308,25 +305,9 @@
                 <p class="booking-notice">Create an account to book this property</p>
               <% } %>
               
-              <!-- Price Breakdown -->
-              <div class="price-breakdown">
-                <div class="price-line">
-                  <span id="pricePerNight">₹<%= listing.price.toLocaleString("en-IN") %> × <span id="nightCount">5</span> nights</span>
-                  <span id="subtotal">₹<%= (listing.price * 5).toLocaleString("en-IN") %></span>
-                </div>
-                <div class="price-line">
-                  <span>Cleaning fee</span>
-                  <span id="cleaningFee">₹<%= Math.round(listing.price * 0.1).toLocaleString("en-IN") %></span>
-                </div>
-                <div class="price-line">
-                  <span>Service fee</span>
-                  <span id="serviceFee">₹<%= Math.round(listing.price * 0.15 * 5).toLocaleString("en-IN") %></span>
-                </div>
-                <hr class="price-divider">
-                <div class="price-line total">
-                  <span>Total</span>
-                  <span id="totalPrice">₹<%= Math.round(listing.price * 5 + listing.price * 0.1 + listing.price * 0.15 * 5).toLocaleString("en-IN") %></span>
-                </div>
+              <!-- Price Breakdown: filled from the server quote endpoint; no pricing formula here -->
+              <div class="price-breakdown" id="quoteBox" data-quote-url="/listings/<%= listing._id %>/quote">
+                <p class="booking-notice" id="quoteNotice">Select dates to see the full price. The exact price is shown at checkout.</p>
               </div>
             </form>
           </div>
@@ -339,54 +320,4 @@
 
 <script src="/js/map.js"></script>
 
-<script>
-  // Set minimum date to today for check-in
-  const today = new Date().toISOString().split('T')[0];
-  const checkInInput = document.getElementById('checkIn');
-  const checkOutInput = document.getElementById('checkOut');
-  const nightlyRate = <%= listing.price %>;
-  
-  if (checkInInput) {
-    checkInInput.setAttribute('min', today);
-    
-    checkInInput.addEventListener('change', function() {
-      const checkInDate = new Date(this.value);
-      checkInDate.setDate(checkInDate.getDate() + 1);
-      const minCheckOut = checkInDate.toISOString().split('T')[0];
-      checkOutInput.setAttribute('min', minCheckOut);
-      
-      // Reset checkout if it's before new check-in
-      if (checkOutInput.value && checkOutInput.value <= this.value) {
-        checkOutInput.value = minCheckOut;
-      }
-      
-      calculatePrice();
-    });
-    
-    checkOutInput.addEventListener('change', calculatePrice);
-  }
-  
-  function calculatePrice() {
-    const checkIn = checkInInput.value;
-    const checkOut = checkOutInput.value;
-    
-    if (!checkIn || !checkOut) return;
-    
-    const checkInDate = new Date(checkIn);
-    const checkOutDate = new Date(checkOut);
-    const nights = Math.ceil((checkOutDate - checkInDate) / (1000 * 60 * 60 * 24));
-    
-    if (nights > 0) {
-      const subtotal = nightlyRate * nights;
-      const cleaningFee = Math.round(nightlyRate * 0.1);
-      const serviceFee = Math.round(subtotal * 0.15);
-      const total = subtotal + cleaningFee + serviceFee;
-      
-      // Update UI
-      document.getElementById('nightCount').textContent = nights;
-      document.getElementById('subtotal').textContent = '₹' + subtotal.toLocaleString('en-IN');
-      document.getElementById('serviceFee').textContent = '₹' + serviceFee.toLocaleString('en-IN');
-      document.getElementById('totalPrice').textContent = '₹' + total.toLocaleString('en-IN');
-    }
-  }
-</script>
+<script src="/js/booking.js"></script>
