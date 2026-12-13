@@ -263,8 +263,24 @@ module.exports.updateListing = async (req, res) => {
 
 
 
-// ✅ DELETE
+// ✅ DELETE (refused while guests hold or have confirmed future stays)
 module.exports.destroyListing = async (req, res) => {
+  const Booking = require("../models/booking");
+  const bookingSvc = require("../services/bookings");
+  const listing = await Listing.findById(req.params.id);
+  if (listing) {
+    await bookingSvc.expireDueHolds({ listing: listing._id }); // lazy expiry
+    const today = todayInTz(timezoneOf(listing));
+    const active = await Booking.exists({
+      listing: listing._id,
+      status: { $in: ["pending_hold", "confirmed"] },
+      checkOut: { $gt: today },
+    });
+    if (active) {
+      req.flash("error", "This listing has upcoming bookings. Cancel them before deleting the listing.");
+      return res.redirect(`/listings/${listing._id}`);
+    }
+  }
   await Listing.findByIdAndDelete(req.params.id);
   req.flash("success", "Listing Deleted!");
   res.redirect("/listings");
