@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 const Review=require("./review.js");
+require("./wishlist.js"); // registered for the delete cascade below
 const { isValidTimezone } = require("../utils/dates");
 const config = require("../config/booking");
 
@@ -115,6 +116,7 @@ listingSchema.pre("validate", function (next) {
 listingSchema.post("findOneAndDelete",async (listings)=>{
   if(listings){
     await Review.deleteMany({_id:{$in:listings.reviews}});
+    await mongoose.model("Wishlist").deleteMany({ listing: listings._id });
   }
 })
 const Listing = mongoose.model("Listing", listingSchema);

@@ -113,6 +113,7 @@ app.get("/logout", (req, res) => res.redirect("/users/logout"));
 app.use("/listings", listingRouter);
 app.use("/listings/:id/reviews", reviewsRouter);
 app.use("/bookings", bookingRouter);
+app.use("/wishlist", require("./routes/wishlist.js"));
 
 // 404 handler below
 app.all("*", (req, res, next) => {
