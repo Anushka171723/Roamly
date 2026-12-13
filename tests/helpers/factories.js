@@ -32,4 +32,38 @@ async function createListing(owner, overrides = {}) {
   return listing;
 }
 
-module.exports = { createUser, createListing, PASSWORD };
+// Insert a booking directly in any state (with matching BookingNights for
+// night-owning states). Bypasses createHold's "not in the past" rule so tests
+// can build current/past stays.
+async function createBooking(listing, guest, { checkIn, checkOut, status = "confirmed", guests = 1, ...extra } = {}) {
+  const Booking = require("../../models/booking");
+  const BookingNight = require("../../models/bookingNight");
+  const pricing = require("../../services/pricing");
+  const config = require("../../config/booking");
+  const { enumerateNights } = require("../../utils/dates");
+  const clock = require("../../utils/clock");
+  const nights = enumerateNights(checkIn, checkOut);
+  const now = clock.now();
+  const booking = await Booking.create({
+    listing: listing._id,
+    guest: guest._id,
+    host: listing.owner,
+    checkIn,
+    checkOut,
+    nights: nights.length,
+    guests,
+    listingTimezone: listing.timezone || "Asia/Kolkata",
+    status,
+    holdExpiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+    confirmedAt: ["confirmed", "completed"].includes(status) ? now : undefined,
+    pricing: pricing.quote(listing, checkIn, checkOut),
+    cancellationPolicy: config.DEFAULT_CANCELLATION_POLICY,
+    ...extra,
+  });
+  if (["pending_hold", "confirmed", "completed"].includes(status)) {
+    await BookingNight.insertMany(nights.map((night) => ({ listing: listing._id, night, booking: booking._id })));
+  }
+  return booking;
+}
+
+module.exports = { createUser, createListing, createBooking, PASSWORD };
