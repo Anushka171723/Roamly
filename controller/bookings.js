@@ -31,7 +31,7 @@ module.exports.getUserBookings = async (req, res) => {
 
 // GET /bookings/:id (guest or host only; enforced by loadBookingForParty)
 module.exports.getBookingDetails = async (req, res) => {
-  await svc.expireIfDue(req.booking);
+  await svc.refreshStatus(req.booking); // lazy expiry/completion
   const booking = await Booking.findById(req.booking._id)
     .populate("listing")
     .populate("guest", "username")
@@ -40,7 +40,36 @@ module.exports.getBookingDetails = async (req, res) => {
     req.flash("error", "This listing is no longer available.");
     return res.redirect("/bookings");
   }
-  res.render("bookings/show", { booking, bookingRole: req.bookingRole });
+  res.render("bookings/show", { booking, bookingRole: req.bookingRole, check: svc.cancellability(booking) });
+};
+
+// POST /bookings/:id/confirm (guest only). Interim step until checkout (phase 6).
+module.exports.confirmBooking = async (req, res) => {
+  const { booking, already } = await svc.confirmHold(req.booking._id, req.user._id);
+  req.flash("success", already ? "This booking is already confirmed." : "Booking confirmed!");
+  res.redirect(303, `/bookings/${booking._id}`);
+};
+
+// GET /bookings/:id/cancel: refund preview from the booking's own snapshots.
+module.exports.renderCancel = async (req, res) => {
+  const booking = await svc.refreshStatus(req.booking);
+  await booking.populate("listing");
+  const check = svc.cancellability(booking);
+  const refund = check.allowed ? svc.refundFor(booking, req.bookingRole, check.today) : null;
+  res.render("bookings/cancel", { booking, check, refund, bookingRole: req.bookingRole });
+};
+
+// POST /bookings/:id/cancel (guest or host, before the check-in day)
+module.exports.cancelBooking = async (req, res) => {
+  const booking = await svc.cancelBooking(req.booking._id, {
+    userId: req.user._id,
+    role: req.bookingRole,
+    reason: req.body.reason,
+  });
+  const { formatPaise } = require("../utils/money");
+  const refund = booking.refund ? booking.refund.totalPaise : 0;
+  req.flash("success", `Booking cancelled. Refund: ${formatPaise(refund)}.`);
+  res.redirect(303, `/bookings/${booking._id}`);
 };
 
 // GET /bookings/host/bookings?status=&listingId=&page= (host dashboard)

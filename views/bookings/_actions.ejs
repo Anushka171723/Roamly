@@ -4,5 +4,19 @@
       <i class="fa-solid fa-clock"></i>
       These dates are held until <strong><%= booking.holdExpiresAt ? booking.holdExpiresAt.toLocaleTimeString('en-IN', { timeZone: booking.listingTimezone || 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : '' %></strong>.
     </p>
+    <% if (bookingRole === 'guest') { %>
+      <%- include("_checkout_cta.ejs") %>
+    <% } else { %>
+      <p class="text-muted mb-0">Waiting for the guest to confirm.</p>
+    <% } %>
+  </div>
+<% } %>
+
+<% if (typeof check !== 'undefined' && check.allowed) { %>
+  <div class="booking-actions">
+    <a href="/bookings/<%= booking._id %>/cancel" class="btn-cancel-booking" data-action="cancel">
+      <i class="fa-solid fa-circle-xmark"></i>
+      Cancel booking
+    </a>
   </div>
 <% } %>
