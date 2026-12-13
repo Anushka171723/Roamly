@@ -23,12 +23,10 @@ module.exports.createBooking = async (req, res) => {
   res.redirect(303, `/bookings/${booking._id}`);
 };
 
-// Get all bookings for current user (guest view)
+// GET /bookings?tab=upcoming|current|past|cancelled&page=N (guest trips dashboard)
 module.exports.getUserBookings = async (req, res) => {
-  const bookings = await Booking.find({ guest: req.user._id })
-    .populate("listing")
-    .sort({ createdAt: -1 });
-  res.render("bookings/index", { bookings: bookings.filter((b) => b.listing) });
+  const trips = await svc.listGuestTrips(req.user._id, { tab: req.query.tab, page: req.query.page });
+  res.render("bookings/index", trips);
 };
 
 // GET /bookings/:id (guest or host only; enforced by loadBookingForParty)
@@ -45,23 +43,10 @@ module.exports.getBookingDetails = async (req, res) => {
   res.render("bookings/show", { booking, bookingRole: req.bookingRole });
 };
 
-// Get all bookings for host's properties
+// GET /bookings/host/bookings?status=&listingId=&page= (host dashboard)
 module.exports.getHostBookings = async (req, res) => {
-  const bookings = (
-    await Booking.find({ host: req.user._id })
-      .populate("listing")
-      .populate("guest", "username")
-      .sort({ createdAt: -1 })
-  ).filter((b) => b.listing);
-  const { pricingOf } = require("../utils/bookingView");
-  const live = bookings.filter((b) => ["confirmed", "completed"].includes(b.status));
-  res.render("bookings/host", {
-    bookings,
-    stats: {
-      totalRevenue: live.reduce((sum, b) => sum + pricingOf(b).totalPaise, 0) / 100,
-      totalBookings: bookings.length,
-      cancelledBookings: bookings.filter((b) => b.status === "cancelled").length,
-      activeBookings: bookings.filter((b) => b.status === "confirmed").length,
-    },
-  });
+  const { status, listingId, page } = req.query;
+  const result = await svc.listHostBookings(req.user._id, { status: status || undefined, listingId: listingId || undefined, page });
+  const stats = await svc.hostStats(req.user._id, { listingId: result.filters.listingId || undefined });
+  res.render("bookings/host", { ...result, stats, statuses: Booking.STATUSES });
 };

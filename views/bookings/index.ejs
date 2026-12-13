@@ -1,21 +1,32 @@
 <%- layout("/layout/boilerplate") %>
 
 <div class="bookings-page-container">
-  <h1 class="bookings-title">My Bookings</h1>
-  
+  <h1 class="bookings-title">My Trips</h1>
+
+  <ul class="nav nav-pills mb-4 trip-tabs">
+    <% for (const t of ['upcoming', 'current', 'past', 'cancelled']) { %>
+      <li class="nav-item">
+        <a class="nav-link <%= tab === t ? 'active' : '' %>" href="/bookings?tab=<%= t %>" data-tab="<%= t %>">
+          <%= t === 'cancelled' ? 'Cancelled / expired' : t.charAt(0).toUpperCase() + t.slice(1) %>
+          <span class="badge bg-light text-dark" data-count="<%= t %>"><%= counts[t] %></span>
+        </a>
+      </li>
+    <% } %>
+  </ul>
+
   <% if (bookings.length === 0) { %>
     <div class="no-bookings">
       <i class="fa-solid fa-calendar-xmark"></i>
-      <h3>No bookings yet</h3>
-      <p>Start exploring properties and make your first reservation!</p>
+      <h3>No trips here</h3>
+      <p>Start exploring properties and make your next reservation!</p>
       <a href="/listings" class="btn-explore">Explore Properties</a>
     </div>
   <% } else { %>
     <div class="bookings-grid">
       <% for (let booking of bookings) { %>
-        <div class="booking-card-item">
+        <div class="booking-card-item" data-booking-id="<%= booking._id %>">
           <div class="booking-card-image">
-            <img src="<%= booking.listing.image.url %>" alt="<%= booking.listing.title %>">
+            <img src="<%= booking.listing.image && booking.listing.image.url %>" alt="<%= booking.listing.title %>">
             <span class="status-badge status-<%= booking.status %>">
               <%= statusLabel(booking.status) %>
             </span>
@@ -54,18 +65,18 @@
             
             <div class="booking-actions">
               <a href="/bookings/<%= booking._id %>" class="btn-view-booking">View Details</a>
-              
-              <% if (booking.status === 'confirmed' && new Date(booking.checkIn) > new Date()) { %>
-                <form method="POST" action="/bookings/<%= booking._id %>/cancel" class="d-inline">
-                  <button type="submit" class="btn-cancel-booking" onclick="return confirm('Are you sure you want to cancel this booking?')">
-                    Cancel
-                  </button>
-                </form>
-              <% } %>
             </div>
           </div>
         </div>
       <% } %>
     </div>
+
+    <% if (totalPages > 1) { %>
+      <nav class="mt-4"><ul class="pagination">
+        <% for (let p = 1; p <= totalPages; p++) { %>
+          <li class="page-item <%= p === page ? 'active' : '' %>"><a class="page-link" href="/bookings?tab=<%= tab %>&page=<%= p %>"><%= p %></a></li>
+        <% } %>
+      </ul></nav>
+    <% } %>
   <% } %>
 </div>
