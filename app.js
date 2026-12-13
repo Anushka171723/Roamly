@@ -1,4 +1,4 @@
-if(process.env.NODE_ENV!="production"){
+if (process.env.NODE_ENV != "production" && process.env.NODE_ENV != "test") {
   require('dotenv').config();
 }
 const express = require("express");
@@ -18,20 +18,27 @@ const passport=require("passport");
 const LocalStrategy=require("passport-local");
 const User = require("./models/user"); 
 const userRouter=require("./routes/user.js");
-// const MONGO_URL = "mongodb://127.0.0.1:27017/wanderlust";
-const dbUrl=process.env.ATLASDB_URL;
+
+// Importing this file must not connect to MongoDB or listen on a port.
+// server.js owns the connection and app.listen(); see start() there.
 
 // Middleware
 app.use(methodOverride("_method"));
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(express.static(path.join(__dirname, "/public")));
 
 // View Engine
 app.engine("ejs", ejsMate);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+
+// Session store reuses the mongoose client once server.js (or a test) connects.
+const clientPromise = new Promise((resolve) => {
+  mongoose.connection.once("connected", () => resolve(mongoose.connection.getClient()));
+});
 const store=MongoStore.create({
-  mongoUrl:dbUrl,
+  clientPromise,
   crypto:{
     secret:process.env.SECRET,
   },
@@ -82,27 +89,7 @@ app.use(async (req, res, next) => {
   }
   next();
 });
-// app.get("/demouser",async(req,res)=>{
-//  let fakeUser=new User({
-//   email:"student@gmail.com",
-//   username:"delta-student"
-//  });
-//  let registeredUser=await User.register(fakeUser,"helloworld");
-//  res.send(registeredUser);
-// });
-// Root route
-// app.get("/", (req, res) => {
-//   res.send("Hi, I am root");
-// });
 
-// DB Connection
-main()
-  .then(() => console.log("connected to DB"))
-  .catch((err) => console.log(err));
-
-async function main() {
-  await mongoose.connect(dbUrl);
-}
 // Routes
 
 // Root route (HOME)
@@ -132,8 +119,9 @@ app.use((err, req, res, next) => {
   res.status(statusCode).send(message);
 });
 
-// Server
-const PORT = process.env.PORT || 8080;
-app.listen(PORT, () => {
-  console.log(`server is listening on port ${PORT}`);
-});
+module.exports = app;
+
+// Backward compatibility: `node app.js` still starts the server.
+if (require.main === module) {
+  require("./server.js").start();
+}
