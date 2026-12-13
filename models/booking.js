@@ -1,114 +1,67 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
+const { toDateStr } = require("../utils/dates");
 
-const bookingSchema = new Schema({
-  // Relationships
-  listing: {
-    type: Schema.Types.ObjectId,
-    ref: "Listing",
-    required: true
-  },
-  guest: {
-    type: Schema.Types.ObjectId,
-    ref: "User",
-    required: true
-  },
-  host: {
-    type: Schema.Types.ObjectId,
-    ref: "User",
-    required: true
-  },
-  
-  // Booking Details
-  checkIn: {
-    type: Date,
-    required: true
-  },
-  checkOut: {
-    type: Date,
-    required: true
-  },
-  guests: {
-    type: Number,
-    required: true,
-    min: 1,
-    max: 16
-  },
-  
-  // Pricing
-  nightlyRate: {
-    type: Number,
-    required: true
-  },
-  numberOfNights: {
-    type: Number
-  },
-  cleaningFee: {
-    type: Number,
-    default: 0
-  },
-  serviceFee: {
-    type: Number,
-    default: 0
-  },
-  totalPrice: {
-    type: Number
-  },
-  
-  // Status
-  status: {
-    type: String,
-    enum: ["pending", "confirmed", "cancelled", "completed"],
-    default: "confirmed"
-  },
-  
-  // Additional Info
-  specialRequests: {
-    type: String,
-    maxLength: 500
-  },
-  
-  // Timestamps
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now
-  },
-  
-  // Cancellation
-  cancelledAt: Date,
-  cancelledBy: {
-    type: Schema.Types.ObjectId,
-    ref: "User"
-  },
-  cancellationReason: String
-});
+const STATUSES = ["pending_hold", "confirmed", "completed", "expired", "conflict", "cancelled"];
 
-// Indexes for performance
-bookingSchema.index({ guest: 1, createdAt: -1 });
-bookingSchema.index({ host: 1, createdAt: -1 });
-bookingSchema.index({ listing: 1, checkIn: 1, checkOut: 1 });
-bookingSchema.index({ status: 1 });
+// Legacy documents stored checkIn/checkOut as Date (UTC midnight). The getter
+// normalises them to YYYY-MM-DD so old data still displays without a migration.
+const dateStr = { type: String, required: true, get: toDateStr };
 
-// Pre-save middleware to calculate totals and update timestamp
-bookingSchema.pre("save", async function(next) {
-  // Calculate on new documents OR when dates/price are modified
-  if (this.isNew || this.isModified("checkIn") || this.isModified("checkOut") || this.isModified("nightlyRate")) {
-    const nights = Math.ceil((this.checkOut - this.checkIn) / (1000 * 60 * 60 * 24));
-    this.numberOfNights = nights;
-    
-    const subtotal = this.nightlyRate * nights;
-    this.cleaningFee = Math.round(this.nightlyRate * 0.1); // 10% cleaning fee
-    this.serviceFee = Math.round(subtotal * 0.15); // 15% service fee
-    this.totalPrice = subtotal + this.cleaningFee + this.serviceFee;
-  }
-  
-  this.updatedAt = Date.now();
-  next();
-});
+const bookingSchema = new Schema(
+  {
+    listing: { type: Schema.Types.ObjectId, ref: "Listing", required: true },
+    guest: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    host: { type: Schema.Types.ObjectId, ref: "User", required: true },
+
+    // Nights occupied: [checkIn, checkOut)
+    checkIn: dateStr,
+    checkOut: dateStr,
+    nights: { type: Number, min: 1 },
+    guests: { type: Number, required: true, min: 1, max: 16 },
+    listingTimezone: { type: String, default: "Asia/Kolkata" },
+
+    status: { type: String, enum: STATUSES, default: "pending_hold" },
+    holdExpiresAt: Date,
+    confirmedAt: Date,
+    completedAt: Date,
+    expiredAt: Date,
+    conflictAt: Date,
+    conflictReason: String,
+    nightsReleasedAt: { type: Date, default: null },
+
+    cancellation: {
+      at: Date,
+      by: { type: Schema.Types.ObjectId, ref: "User" },
+      role: { type: String, enum: ["guest", "host"] },
+      reason: { type: String, maxLength: 500 },
+    },
+
+    idempotencyKey: String,
+    requestHash: String,
+
+    // Snapshots: never recomputed after creation.
+    pricing: { type: Schema.Types.Mixed },
+    cancellationPolicy: { type: Schema.Types.Mixed },
+    refund: { type: Schema.Types.Mixed, default: null },
+    payment: { type: Schema.Types.ObjectId, ref: "Payment", default: null },
+
+    specialRequests: { type: String, maxLength: 500 },
+  },
+  { timestamps: true, toJSON: { getters: true }, toObject: { getters: true } }
+);
+
+bookingSchema.index(
+  { guest: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } }
+);
+bookingSchema.index({ guest: 1, checkIn: -1 });
+bookingSchema.index({ host: 1, checkIn: -1 });
+bookingSchema.index({ listing: 1, status: 1, checkOut: 1 });
+bookingSchema.index({ status: 1, holdExpiresAt: 1 });
+bookingSchema.index({ status: 1, nightsReleasedAt: 1 });
+
+bookingSchema.statics.STATUSES = STATUSES;
 
 const Booking = mongoose.model("Booking", bookingSchema);
 module.exports = Booking;

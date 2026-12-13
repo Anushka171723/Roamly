@@ -12,6 +12,12 @@ async function start() {
   await mongoose.connect(dbUrl);
   console.log("connected to DB");
 
+  // The booking guarantee depends on unique indexes; refuse to start without them.
+  const Booking = require("./models/booking");
+  const BookingNight = require("./models/bookingNight");
+  await Promise.all([Booking.init(), BookingNight.init()]);
+  console.log("booking indexes ready");
+
   const PORT = process.env.PORT || 8080;
   return app.listen(PORT, () => {
     console.log(`server is listening on port ${PORT}`);
