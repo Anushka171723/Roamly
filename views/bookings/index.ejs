@@ -1,0 +1,71 @@
+<%- layout("/layout/boilerplate") %>
+
+<div class="bookings-page-container">
+  <h1 class="bookings-title">My Bookings</h1>
+  
+  <% if (bookings.length === 0) { %>
+    <div class="no-bookings">
+      <i class="fa-solid fa-calendar-xmark"></i>
+      <h3>No bookings yet</h3>
+      <p>Start exploring properties and make your first reservation!</p>
+      <a href="/listings" class="btn-explore">Explore Properties</a>
+    </div>
+  <% } else { %>
+    <div class="bookings-grid">
+      <% for (let booking of bookings) { %>
+        <div class="booking-card-item">
+          <div class="booking-card-image">
+            <img src="<%= booking.listing.image.url %>" alt="<%= booking.listing.title %>">
+            <span class="status-badge status-<%= booking.status %>">
+              <%= booking.status.charAt(0).toUpperCase() + booking.status.slice(1) %>
+            </span>
+          </div>
+          
+          <div class="booking-card-content">
+            <h3 class="booking-property-title"><%= booking.listing.title %></h3>
+            <p class="booking-location">
+              <i class="fa-solid fa-location-dot"></i>
+              <%= booking.listing.location %>, <%= booking.listing.country %>
+            </p>
+            
+            <div class="booking-details">
+              <div class="booking-detail-item">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span><%= new Date(booking.checkIn).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) %></span>
+                <span>→</span>
+                <span><%= new Date(booking.checkOut).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) %></span>
+              </div>
+              
+              <div class="booking-detail-item">
+                <i class="fa-solid fa-users"></i>
+                <span><%= booking.guests %> <%= booking.guests === 1 ? 'guest' : 'guests' %></span>
+              </div>
+              
+              <div class="booking-detail-item">
+                <i class="fa-solid fa-moon"></i>
+                <span><%= booking.numberOfNights %> <%= booking.numberOfNights === 1 ? 'night' : 'nights' %></span>
+              </div>
+              
+              <div class="booking-price-total">
+                <span>Total:</span>
+                <strong>₹<%= booking.totalPrice.toLocaleString('en-IN') %></strong>
+              </div>
+            </div>
+            
+            <div class="booking-actions">
+              <a href="/bookings/<%= booking._id %>" class="btn-view-booking">View Details</a>
+              
+              <% if (booking.status === 'confirmed' && new Date(booking.checkIn) > new Date()) { %>
+                <form method="POST" action="/bookings/<%= booking._id %>/cancel" class="d-inline">
+                  <button type="submit" class="btn-cancel-booking" onclick="return confirm('Are you sure you want to cancel this booking?')">
+                    Cancel
+                  </button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</div>

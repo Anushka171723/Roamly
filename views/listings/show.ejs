@@ -1,0 +1,392 @@
+<%- layout("/layout/boilerplate") %>
+
+<script>
+  const mapToken = "<%= process.env.MAP_TOKEN %>";
+  const listing= <%- JSON.stringify(listing)%>;
+</script>
+
+<%
+  // Calculate average rating from reviews
+  let averageRating = null;
+  let ratingDisplay = "New";
+  let hasRating = false;
+  
+  if (listing.reviews && listing.reviews.length > 0) {
+    const totalRating = listing.reviews.reduce((sum, review) => sum + review.rating, 0);
+    averageRating = (totalRating / listing.reviews.length).toFixed(1);
+    ratingDisplay = averageRating;
+    hasRating = true;
+  }
+%>
+
+<div class="show-page-container">
+  <!-- Title -->
+  <h2 class="show-title"><%= listing.title %></h2>
+
+  <!-- Hero Image -->
+  <div class="show-hero-image">
+    <img src="<%= listing.image.url%>" alt="<%= listing.title %>">
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="show-content-grid">
+    
+    <!-- Left Column - Main Info -->
+    <div class="show-main-info">
+      
+      <!-- Quick Info -->
+      <div class="show-quick-info">
+        <div class="quick-info-item">
+          <i class="fa-solid fa-star"></i>
+          <% if (hasRating) { %>
+            <span><%= ratingDisplay %></span>
+          <% } else { %>
+            <span>New</span>
+          <% } %>
+        </div>
+        <div class="quick-info-item">
+          <i class="fa-solid fa-user"></i>
+          <span>Hosted by <%= listing.owner ? listing.owner.username : "Unknown" %></span>
+        </div>
+        <div class="quick-info-item">
+          <i class="fa-solid fa-location-dot"></i>
+          <span><%= listing.location %>, <%= listing.country %></span>
+        </div>
+        <div class="quick-info-item">
+          <i class="fa-solid fa-indian-rupee-sign"></i>
+          <span>₹<%= listing.price.toLocaleString("en-IN") %> / night</span>
+        </div>
+        <div class="quick-info-item">
+          <i class="fa-solid fa-building"></i>
+          <span><%= listing.category || "Luxury Urban Hotel" %></span>
+        </div>
+      </div>
+
+      <hr class="show-divider">
+
+      <!-- Description -->
+      <div class="show-description">
+        <h4>About this place</h4>
+        <p><%= listing.description %></p>
+      </div>
+
+      <hr class="show-divider">
+
+      <!-- Map -->
+      <div class="show-map-section">
+        <h4>Where you'll be</h4>
+        <div id="map" class="show-map"></div>
+      </div>
+
+      <!-- Reviews Section (After Map) -->
+      <% if (listing.reviews && listing.reviews.length > 0) { %>
+        <hr class="show-divider">
+        
+        <div class="reviews-main-section">
+          <h4 class="reviews-main-heading">
+            <i class="fa-solid fa-star"></i>
+            <% if (hasRating) { %>
+              <%= ratingDisplay %> · <%= listing.reviews.length %> <%= listing.reviews.length === 1 ? 'review' : 'reviews' %>
+            <% } else { %>
+              No reviews yet
+            <% } %>
+          </h4>
+          
+          <div class="reviews-grid">
+            <% for (let review of listing.reviews) { %>
+              <div class="review-card-modern">
+                <div class="review-header">
+                  <div class="review-author">
+                    <div class="review-avatar">
+                      <%= review.author.username.charAt(0).toUpperCase() %>
+                    </div>
+                    <div class="review-author-info">
+                      <h6>@<%= review.author.username %></h6>
+                      <p class="starability-result" data-rating="<%= review.rating %>"></p>
+                    </div>
+                  </div>
+                  
+                  <% if (currUser && review.author._id.equals(currUser._id)) { %>
+                    <form method="POST" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" class="d-inline">
+                      <button type="submit" class="review-delete-btn" title="Delete review">
+                        <i class="fa-solid fa-trash-can"></i>
+                      </button>
+                    </form>
+                  <% } %>
+                </div>
+                
+                <p class="review-comment"><%= review.comment %></p>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      <% } %>
+
+      <!-- Review Form for Guests (After all reviews) -->
+      <% if (currUser && listing.owner && !listing.owner._id.equals(currUser._id)) { %>
+        <hr class="show-divider">
+        
+        <div class="review-form-main-section">
+          <h4>Leave a Review</h4>
+          
+          <form action="/listings/<%= listing._id %>/reviews" 
+                method="POST" 
+                novalidate 
+                class="needs-validation review-form">
+            
+            <div class="mb-3">
+              <label for="rating" class="form-label">Rating</label>
+              <fieldset class="starability-slot">
+                <input type="radio" id="no-rate" class="input-no-rate" name="review[rating]" value="1" checked aria-label="No rating." />
+                <input type="radio" id="first-rate1" name="review[rating]" value="1" />
+                <label for="first-rate1" title="Terrible">1 star</label>
+                <input type="radio" id="first-rate2" name="review[rating]" value="2" />
+                <label for="first-rate2" title="Not good">2 stars</label>
+                <input type="radio" id="first-rate3" name="review[rating]" value="3" />
+                <label for="first-rate3" title="Average">3 stars</label>
+                <input type="radio" id="first-rate4" name="review[rating]" value="4" />
+                <label for="first-rate4" title="Very good">4 stars</label>
+                <input type="radio" id="first-rate5" name="review[rating]" value="5" />
+                <label for="first-rate5" title="Amazing">5 stars</label>
+              </fieldset>
+            </div>
+
+            <div class="mb-3">
+              <label for="comment" class="form-label">Your Review</label>
+              <textarea 
+                name="review[comment]"
+                id="comment"
+                rows="4"
+                class="form-control"
+                placeholder="Share your experience..."
+                required
+              ></textarea>
+              <div class="invalid-feedback">
+                Please add some comments for review
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-dark w-100">Submit Review</button>
+          </form>
+        </div>
+      <% } %>
+
+    </div>
+
+    <!-- Right Column - Owner Controls OR Booking Card -->
+    <div class="show-sidebar">
+      
+      <% if (currUser && listing.owner && listing.owner._id.equals(currUser._id)) { %>
+        <!-- OWNER VIEW - Property Management Card -->
+        <div class="owner-control-card">
+          <div class="owner-card-header">
+            <i class="fa-solid fa-gauge-high"></i>
+            <div class="owner-header-text">
+              <h4>Host Dashboard</h4>
+              <p>Manage your property from here</p>
+            </div>
+          </div>
+          
+          <div class="owner-card-body">
+            
+            <div class="owner-actions">
+              <a href="/listings/<%= listing._id %>/edit" class="owner-action-btn primary">
+                <i class="fa-solid fa-pen-to-square"></i>
+                <span>Edit Listing</span>
+              </a>
+              
+              <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE" class="d-inline w-100">
+                <button type="submit" class="owner-action-btn danger" onclick="return confirm('Are you sure you want to delete this listing?')">
+                  <i class="fa-solid fa-trash-can"></i>
+                  <span>Delete Listing</span>
+                </button>
+              </form>
+              
+              <a href="/bookings/host/bookings" class="owner-action-btn secondary">
+                <i class="fa-solid fa-calendar-check"></i>
+                <span>View Bookings</span>
+              </a>
+            </div>
+            
+            <div class="owner-quick-stats">
+              <div class="stat-card">
+                <div class="stat-icon">
+                  <i class="fa-solid fa-star"></i>
+                </div>
+                <div class="stat-content">
+                  <% if (hasRating) { %>
+                    <span class="stat-value"><%= ratingDisplay %></span>
+                  <% } else { %>
+                    <span class="stat-value stat-value-new">New</span>
+                  <% } %>
+                  <span class="stat-label">Rating</span>
+                </div>
+              </div>
+              
+              <div class="stat-card">
+                <div class="stat-icon">
+                  <i class="fa-solid fa-comment"></i>
+                </div>
+                <div class="stat-content">
+                  <span class="stat-value"><%= listing.reviews ? listing.reviews.length : 0 %></span>
+                  <span class="stat-label">Reviews</span>
+                </div>
+              </div>
+              
+              <div class="stat-card">
+                <div class="stat-icon">
+                  <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <div class="stat-content">
+                  <span class="stat-value"><%= typeof bookingCount !== 'undefined' ? bookingCount : 0 %></span>
+                  <span class="stat-label">Bookings</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      <% } else { %>
+        <!-- GUEST VIEW - Booking Card -->
+        <div class="booking-card">
+          <div class="booking-card-header">
+            <div class="booking-price">
+              <span class="price-amount">₹<%= listing.price.toLocaleString("en-IN") %></span>
+              <span class="price-period">/ night</span>
+            </div>
+            <div class="booking-rating">
+              <i class="fa-solid fa-star"></i>
+              <% if (hasRating) { %>
+                <span><%= ratingDisplay %> · <%= listing.reviews.length %> <%= listing.reviews.length === 1 ? 'review' : 'reviews' %></span>
+              <% } else { %>
+                <span>New · No reviews yet</span>
+              <% } %>
+            </div>
+          </div>
+          
+          <div class="booking-card-body">
+            <form class="booking-form" action="/bookings" method="POST">
+              <input type="hidden" name="listingId" value="<%= listing._id %>">
+              
+              <!-- Date Pickers -->
+              <div class="booking-dates">
+                <div class="date-input-group">
+                  <label>CHECK-IN</label>
+                  <input type="date" class="date-input" name="checkIn" id="checkIn" required>
+                </div>
+                <div class="date-input-group">
+                  <label>CHECK-OUT</label>
+                  <input type="date" class="date-input" name="checkOut" id="checkOut" required>
+                </div>
+              </div>
+              
+              <!-- Guest Selector -->
+              <div class="guest-selector">
+                <label>GUESTS</label>
+                <select class="guest-input" name="guests" required>
+                  <option value="1">1 guest</option>
+                  <option value="2">2 guests</option>
+                  <option value="3">3 guests</option>
+                  <option value="4">4 guests</option>
+                  <option value="5">5 guests</option>
+                  <option value="6">6 guests</option>
+                  <option value="7">7 guests</option>
+                  <option value="8">8+ guests</option>
+                </select>
+              </div>
+              
+              <!-- Reserve Button -->
+              <% if (currUser) { %>
+                <button type="submit" class="reserve-btn">
+                  <span>Reserve</span>
+                </button>
+                <p class="booking-notice">You won't be charged yet</p>
+              <% } else { %>
+                <a href="/users/login?redirectUrl=<%= encodeURIComponent('/listings/' + listing._id) %>" class="reserve-btn reserve-btn-login">
+                  <span>Login to Reserve</span>
+                </a>
+                <p class="booking-notice">Create an account to book this property</p>
+              <% } %>
+              
+              <!-- Price Breakdown -->
+              <div class="price-breakdown">
+                <div class="price-line">
+                  <span id="pricePerNight">₹<%= listing.price.toLocaleString("en-IN") %> × <span id="nightCount">5</span> nights</span>
+                  <span id="subtotal">₹<%= (listing.price * 5).toLocaleString("en-IN") %></span>
+                </div>
+                <div class="price-line">
+                  <span>Cleaning fee</span>
+                  <span id="cleaningFee">₹<%= Math.round(listing.price * 0.1).toLocaleString("en-IN") %></span>
+                </div>
+                <div class="price-line">
+                  <span>Service fee</span>
+                  <span id="serviceFee">₹<%= Math.round(listing.price * 0.15 * 5).toLocaleString("en-IN") %></span>
+                </div>
+                <hr class="price-divider">
+                <div class="price-line total">
+                  <span>Total</span>
+                  <span id="totalPrice">₹<%= Math.round(listing.price * 5 + listing.price * 0.1 + listing.price * 0.15 * 5).toLocaleString("en-IN") %></span>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      <% } %>
+
+    </div>
+  </div>
+</div>
+
+<script src="/js/map.js"></script>
+
+<script>
+  // Set minimum date to today for check-in
+  const today = new Date().toISOString().split('T')[0];
+  const checkInInput = document.getElementById('checkIn');
+  const checkOutInput = document.getElementById('checkOut');
+  const nightlyRate = <%= listing.price %>;
+  
+  if (checkInInput) {
+    checkInInput.setAttribute('min', today);
+    
+    checkInInput.addEventListener('change', function() {
+      const checkInDate = new Date(this.value);
+      checkInDate.setDate(checkInDate.getDate() + 1);
+      const minCheckOut = checkInDate.toISOString().split('T')[0];
+      checkOutInput.setAttribute('min', minCheckOut);
+      
+      // Reset checkout if it's before new check-in
+      if (checkOutInput.value && checkOutInput.value <= this.value) {
+        checkOutInput.value = minCheckOut;
+      }
+      
+      calculatePrice();
+    });
+    
+    checkOutInput.addEventListener('change', calculatePrice);
+  }
+  
+  function calculatePrice() {
+    const checkIn = checkInInput.value;
+    const checkOut = checkOutInput.value;
+    
+    if (!checkIn || !checkOut) return;
+    
+    const checkInDate = new Date(checkIn);
+    const checkOutDate = new Date(checkOut);
+    const nights = Math.ceil((checkOutDate - checkInDate) / (1000 * 60 * 60 * 24));
+    
+    if (nights > 0) {
+      const subtotal = nightlyRate * nights;
+      const cleaningFee = Math.round(nightlyRate * 0.1);
+      const serviceFee = Math.round(subtotal * 0.15);
+      const total = subtotal + cleaningFee + serviceFee;
+      
+      // Update UI
+      document.getElementById('nightCount').textContent = nights;
+      document.getElementById('subtotal').textContent = '₹' + subtotal.toLocaleString('en-IN');
+      document.getElementById('serviceFee').textContent = '₹' + serviceFee.toLocaleString('en-IN');
+      document.getElementById('totalPrice').textContent = '₹' + total.toLocaleString('en-IN');
+    }
+  }
+</script>

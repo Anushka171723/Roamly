@@ -1,0 +1,544 @@
+<%- layout("/layout/boilerplate") %>
+
+<div class="booking-confirmation-container">
+  <div class="booking-confirmation-card">
+    
+    <!-- Header with Status -->
+    <div class="booking-header">
+      <h1>Booking Confirmation</h1>
+      <span class="status-badge-large status-<%= booking.status %>">
+        <% if (booking.status === 'confirmed') { %>
+          <i class="fa-solid fa-circle-check"></i>
+        <% } else if (booking.status === 'cancelled') { %>
+          <i class="fa-solid fa-circle-xmark"></i>
+        <% } else if (booking.status === 'pending') { %>
+          <i class="fa-solid fa-clock"></i>
+        <% } else { %>
+          <i class="fa-solid fa-circle-check"></i>
+        <% } %>
+        <%= booking.status.charAt(0).toUpperCase() + booking.status.slice(1) %>
+      </span>
+    </div>
+
+    <!-- Property Details -->
+    <div class="booking-section">
+      <h3 class="section-title">
+        <i class="fa-solid fa-house"></i>
+        Property Details
+      </h3>
+      <div class="property-info-compact">
+        <img src="<%= booking.listing.image.url %>" alt="<%= booking.listing.title %>" class="property-thumbnail">
+        <div class="property-text-compact">
+          <h4><%= booking.listing.title %></h4>
+          <p class="property-location-compact">
+            <i class="fa-solid fa-location-dot"></i>
+            <%= booking.listing.location %>, <%= booking.listing.country %>
+          </p>
+          <a href="/listings/<%= booking.listing._id %>" class="link-property" target="_blank">
+            View Property <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Booking Dates -->
+    <div class="booking-section">
+      <h3 class="section-title">
+        <i class="fa-solid fa-calendar-days"></i>
+        Booking Dates
+      </h3>
+      <div class="dates-grid">
+        <div class="date-box">
+          <label>Check-in</label>
+          <p class="date-value"><%= new Date(booking.checkIn).toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) %></p>
+        </div>
+        <div class="date-separator">
+          <i class="fa-solid fa-arrow-right"></i>
+        </div>
+        <div class="date-box">
+          <label>Check-out</label>
+          <p class="date-value"><%= new Date(booking.checkOut).toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) %></p>
+        </div>
+      </div>
+      <div class="booking-meta">
+        <span><i class="fa-solid fa-moon"></i> <%= booking.numberOfNights %> <%= booking.numberOfNights === 1 ? 'night' : 'nights' %></span>
+        <span><i class="fa-solid fa-users"></i> <%= booking.guests %> <%= booking.guests === 1 ? 'guest' : 'guests' %></span>
+      </div>
+    </div>
+
+    <!-- Price Summary -->
+    <div class="booking-section">
+      <h3 class="section-title">
+        <i class="fa-solid fa-receipt"></i>
+        Price Summary
+      </h3>
+      <div class="price-breakdown">
+        <div class="price-row">
+          <span>₹<%= booking.nightlyRate.toLocaleString('en-IN') %> × <%= booking.numberOfNights %> <%= booking.numberOfNights === 1 ? 'night' : 'nights' %></span>
+          <span>₹<%= (booking.nightlyRate * booking.numberOfNights).toLocaleString('en-IN') %></span>
+        </div>
+        <div class="price-row">
+          <span>Cleaning fee</span>
+          <span>₹<%= booking.cleaningFee.toLocaleString('en-IN') %></span>
+        </div>
+        <div class="price-row">
+          <span>Service fee</span>
+          <span>₹<%= booking.serviceFee.toLocaleString('en-IN') %></span>
+        </div>
+        <div class="price-row total-row">
+          <span><strong>Total</strong></span>
+          <span><strong>₹<%= booking.totalPrice.toLocaleString('en-IN') %></strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Booking Reference & Date -->
+    <div class="booking-section booking-info-section">
+      <div class="info-row">
+        <div class="info-item-inline">
+          <i class="fa-solid fa-hashtag"></i>
+          <div>
+            <label>Booking Reference</label>
+            <p class="reference-code">#<%= booking._id.toString().slice(-8).toUpperCase() %></p>
+          </div>
+        </div>
+        <div class="info-item-inline">
+          <i class="fa-solid fa-clock"></i>
+          <div>
+            <label>Booked On</label>
+            <p><%= new Date(booking.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) %></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cancel Button (if confirmed and future) -->
+    <% if (booking.status === 'confirmed' && new Date(booking.checkIn) > new Date()) { %>
+      <div class="booking-actions">
+        <form method="POST" action="/bookings/<%= booking._id %>/cancel" class="cancel-form-inline">
+          <button type="submit" class="btn-cancel-booking" onclick="return confirm('Are you sure you want to cancel this booking?')">
+            <i class="fa-solid fa-circle-xmark"></i>
+            Cancel Booking
+          </button>
+        </form>
+      </div>
+    <% } %>
+
+    <!-- Back Button -->
+    <div class="booking-footer">
+      <a href="/bookings" class="btn-back">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to My Bookings
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<style>
+/* Booking Confirmation Styles */
+.booking-confirmation-container {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  min-height: calc(100vh - 200px);
+}
+
+.booking-confirmation-card {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+/* Header */
+.booking-header {
+  background: linear-gradient(135deg, #fe424d 0%, #ff6b6b 100%);
+  color: white;
+  padding: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.booking-header h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0;
+  color: white;
+}
+
+.status-badge-large {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.25rem;
+  border-radius: 50px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  background: rgba(255, 255, 255, 0.25);
+  color: white;
+  backdrop-filter: blur(10px);
+}
+
+.status-badge-large i {
+  font-size: 1.1rem;
+}
+
+/* Sections */
+.booking-section {
+  padding: 2rem;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.booking-section:last-of-type {
+  border-bottom: none;
+}
+
+.section-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #222;
+  margin: 0 0 1.25rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-title i {
+  color: #fe424d;
+  font-size: 1.1rem;
+}
+
+/* Property Info */
+.property-info-compact {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.property-thumbnail {
+  width: 120px;
+  height: 90px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.property-text-compact {
+  flex: 1;
+}
+
+.property-text-compact h4 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #222;
+  margin: 0 0 0.5rem 0;
+  line-height: 1.3;
+}
+
+.property-location-compact {
+  color: #717171;
+  font-size: 0.95rem;
+  margin: 0 0 0.75rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.property-location-compact i {
+  color: #fe424d;
+  font-size: 0.9rem;
+}
+
+.link-property {
+  color: #fe424d;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.2s ease;
+}
+
+.link-property:hover {
+  color: #e03b46;
+  gap: 0.6rem;
+}
+
+.link-property i {
+  font-size: 0.8rem;
+}
+
+/* Dates */
+.dates-grid {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.date-box {
+  flex: 1;
+  background: #f9f9f9;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.date-box label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #717171;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.5rem;
+}
+
+.date-value {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #222;
+  margin: 0;
+}
+
+.date-separator {
+  color: #fe424d;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.booking-meta {
+  display: flex;
+  gap: 2rem;
+  color: #717171;
+  font-size: 0.95rem;
+}
+
+.booking-meta span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.booking-meta i {
+  color: #fe424d;
+}
+
+/* Price Summary */
+.price-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.95rem;
+  color: #222;
+}
+
+.price-row.total-row {
+  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+  border-top: 2px solid #eeeeee;
+  font-size: 1.1rem;
+}
+
+/* Booking Info Section */
+.booking-info-section {
+  background: #f9f9f9;
+}
+
+.info-row {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.info-item-inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  flex: 1;
+  min-width: 200px;
+}
+
+.info-item-inline > i {
+  color: #fe424d;
+  font-size: 1.3rem;
+  margin-top: 0.25rem;
+}
+
+.info-item-inline label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #717171;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.35rem;
+}
+
+.info-item-inline p {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #222;
+  margin: 0;
+}
+
+.reference-code {
+  font-family: 'Courier New', monospace;
+  font-size: 1.1rem !important;
+  color: #fe424d !important;
+  letter-spacing: 1px;
+}
+
+/* Actions */
+.booking-actions {
+  padding: 1.5rem 2rem;
+  background: #fff5f5;
+  border-top: 1px solid #eeeeee;
+}
+
+.cancel-form-inline {
+  margin: 0;
+}
+
+.btn-cancel-booking {
+  width: 100%;
+  padding: 0.9rem 1.5rem;
+  background: white;
+  color: #dc3545;
+  border: 2px solid #dc3545;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  transition: all 0.3s ease;
+}
+
+.btn-cancel-booking:hover {
+  background: #dc3545;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+}
+
+.btn-cancel-booking i {
+  font-size: 1.1rem;
+}
+
+/* Footer */
+.booking-footer {
+  padding: 1.5rem 2rem;
+  text-align: center;
+  background: #fafafa;
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #717171;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+}
+
+.btn-back:hover {
+  color: #fe424d;
+  gap: 0.8rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .booking-confirmation-container {
+    padding: 1.5rem 1rem;
+  }
+
+  .booking-header {
+    padding: 1.5rem;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .booking-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .booking-section {
+    padding: 1.5rem;
+  }
+
+  .property-info-compact {
+    flex-direction: column;
+  }
+
+  .property-thumbnail {
+    width: 100%;
+    height: 180px;
+  }
+
+  .dates-grid {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .date-separator {
+    transform: rotate(90deg);
+  }
+
+  .info-row {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .booking-actions {
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .booking-confirmation-container {
+    padding: 1rem 0.75rem;
+  }
+
+  .booking-header {
+    padding: 1.25rem;
+  }
+
+  .booking-header h1 {
+    font-size: 1.35rem;
+  }
+
+  .status-badge-large {
+    font-size: 0.85rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .booking-section {
+    padding: 1.25rem;
+  }
+
+  .section-title {
+    font-size: 1.05rem;
+  }
+
+  .booking-meta {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}
+</style>

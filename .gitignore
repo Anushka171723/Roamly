@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Environment files (secrets). Keep only the template.
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test / coverage output
+coverage/
+.nyc_output/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor
+.vscode/
+.idea/
+
+# Unused learning sandbox; contains a hardcoded session secret. Never commit.
+classroom/

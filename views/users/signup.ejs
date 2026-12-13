@@ -1,0 +1,509 @@
+<% layout("/layout/boilerplate") %>
+
+<div class="row mt-3">
+  <div class="col-md-6 offset-md-3">
+
+    <h1 class="text-center mb-4">Create your Roamly Account</h1>
+
+    <form action="/users/signup" method="POST" id="signupForm" novalidate>
+      
+      <!-- Username -->
+      <div class="mb-2">
+        <label for="username" class="form-label">Username</label>
+        <div class="input-with-icon">
+          <input 
+            name="username" 
+            id="username"
+            type="text" 
+            class="form-control" 
+            pattern="^[a-zA-Z0-9_]{3,20}$"
+            minlength="3"
+            maxlength="20"
+            required
+          />
+          <span class="validation-icon"></span>
+        </div>
+        <div class="invalid-feedback">
+          Username must be 3-20 characters and can only contain letters, numbers, and underscore
+        </div>
+      </div>
+
+      <!-- Email -->
+      <div class="mb-2">
+        <label for="email" class="form-label">Email</label>
+        <div class="input-with-icon">
+          <input 
+            name="email" 
+            id="email"
+            type="email" 
+            class="form-control" 
+            pattern="^[^\s@]+@[^\s@]+\.[^\s@]+$"
+            required
+          />
+          <span class="validation-icon"></span>
+        </div>
+        <div class="invalid-feedback">
+          Please enter a valid email address
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div class="mb-2">
+        <label for="password" class="form-label">Password</label>
+        <div class="input-with-icon password-wrapper">
+          <input 
+            name="password" 
+            id="password"
+            type="password" 
+            class="form-control" 
+            placeholder="Enter your password"
+            minlength="8"
+            required
+          />
+          <button type="button" class="toggle-password" data-target="password">
+            <i class="fa-regular fa-eye"></i>
+          </button>
+          <span class="validation-icon"></span>
+        </div>
+        <div class="invalid-feedback" id="passwordFeedback">
+          Password must be at least 8 characters
+        </div>
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="mb-2">
+        <label for="confirmPassword" class="form-label">Confirm Password</label>
+        <div class="input-with-icon password-wrapper">
+          <input 
+            name="confirmPassword" 
+            id="confirmPassword"
+            type="password" 
+            class="form-control" 
+            placeholder="Retype your password"
+            minlength="8"
+            required
+          />
+          <button type="button" class="toggle-password" data-target="confirmPassword">
+            <i class="fa-regular fa-eye"></i>
+          </button>
+          <span class="validation-icon"></span>
+        </div>
+        <div class="invalid-feedback" id="confirmPasswordFeedback">
+          Passwords do not match
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-success w-100" id="submitBtn">
+        <span class="btn-text">Sign Up</span>
+        <span class="btn-loading" style="display: none;">
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Creating Account...
+        </span>
+      </button>
+
+      <div class="mt-3 text-center">
+        <small>Already have an account? <a href="/login">Log in</a></small>
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+<script>
+  (function () {
+    'use strict'
+
+    const form = document.getElementById('signupForm');
+    const usernameInput = document.getElementById('username');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const confirmPasswordInput = document.getElementById('confirmPassword');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Toggle password visibility
+    document.querySelectorAll('.toggle-password').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const targetId = this.getAttribute('data-target');
+        const input = document.getElementById(targetId);
+        const icon = this.querySelector('i');
+        
+        if (input.type === 'password') {
+          input.type = 'text';
+          icon.classList.remove('fa-eye');
+          icon.classList.add('fa-eye-slash');
+        } else {
+          input.type = 'password';
+          icon.classList.remove('fa-eye-slash');
+          icon.classList.add('fa-eye');
+        }
+      });
+    });
+
+    // Function to update validation state
+    function updateValidationState(input, isValid, errorMessage = null) {
+      if (!input) return;
+      
+      const wrapper = input.closest('.input-with-icon');
+      if (!wrapper) return;
+      
+      const icon = wrapper.querySelector('.validation-icon');
+      const feedbackDiv = input.closest('.mb-2');
+      const feedback = feedbackDiv ? feedbackDiv.querySelector('.invalid-feedback') : null;
+      
+      if (input.value.trim() === '') {
+        input.classList.remove('is-valid', 'is-invalid');
+        if (icon) icon.classList.remove('valid', 'invalid');
+        if (feedback) feedback.style.visibility = 'hidden';
+        return;
+      }
+      
+      if (isValid) {
+        input.classList.remove('is-invalid');
+        input.classList.add('is-valid');
+        if (icon) {
+          icon.classList.remove('invalid');
+          icon.classList.add('valid');
+        }
+        if (feedback) feedback.style.visibility = 'hidden';
+      } else {
+        input.classList.remove('is-valid');
+        input.classList.add('is-invalid');
+        if (icon) {
+          icon.classList.remove('valid');
+          icon.classList.add('invalid');
+        }
+        
+        // Update error message if provided
+        if (errorMessage && feedback) {
+          feedback.textContent = errorMessage;
+          feedback.style.visibility = 'visible';
+        }
+      }
+    }
+
+    // Async function to check email uniqueness
+    async function checkEmailExists(email) {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return false;
+      }
+      
+      try {
+        const response = await fetch('/users/check-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email })
+        });
+        const data = await response.json();
+        return data.exists;
+      } catch (error) {
+        console.error('Error checking email:', error);
+        return false;
+      }
+    }
+
+    // Async function to check username uniqueness
+    async function checkUsernameExists(username) {
+      if (!username || !/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        return false;
+      }
+      
+      try {
+        const response = await fetch('/users/check-username', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ username })
+        });
+        const data = await response.json();
+        return data.exists;
+      } catch (error) {
+        console.error('Error checking username:', error);
+        return false;
+      }
+    }
+
+    // Username validation with debounce
+    let usernameTimeout;
+    usernameInput.addEventListener('input', function() {
+      const username = this.value;
+      const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+      
+      clearTimeout(usernameTimeout);
+      
+      if (!usernameRegex.test(username)) {
+        updateValidationState(this, false, 'Username must be 3-20 characters and can only contain letters, numbers, and underscore');
+        this.setCustomValidity('Invalid username');
+        return;
+      }
+      
+      // Check uniqueness with debounce
+      usernameTimeout = setTimeout(async () => {
+        const exists = await checkUsernameExists(username);
+        if (exists) {
+          updateValidationState(usernameInput, false, '❌ Username already taken');
+          usernameInput.setCustomValidity('Username exists');
+        } else {
+          updateValidationState(usernameInput, true);
+          usernameInput.setCustomValidity('');
+        }
+      }, 500);
+    });
+
+    // Email validation with debounce
+    let emailTimeout;
+    emailInput.addEventListener('input', function() {
+      const email = this.value;
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      
+      clearTimeout(emailTimeout);
+      
+      if (!emailRegex.test(email)) {
+        updateValidationState(this, false, 'Please enter a valid email address');
+        this.setCustomValidity('Invalid email');
+        return;
+      }
+      
+      // Check uniqueness with debounce
+      emailTimeout = setTimeout(async () => {
+        const exists = await checkEmailExists(email);
+        if (exists) {
+          updateValidationState(emailInput, false, '❌ An account with this email already exists');
+          emailInput.setCustomValidity('Email exists');
+        } else {
+          updateValidationState(emailInput, true);
+          emailInput.setCustomValidity('');
+        }
+      }, 500);
+    });
+
+    // Password validation
+    passwordInput.addEventListener('input', function() {
+      const password = this.value;
+      
+      if (password.length === 0) {
+        updateValidationState(this, true);
+        this.setCustomValidity('');
+        return;
+      }
+      
+      if (password.length < 8) {
+        updateValidationState(this, false, 'Password must be at least 8 characters');
+        this.setCustomValidity('Invalid password');
+        return;
+      }
+      
+      const hasUpperCase = /[A-Z]/.test(password);
+      const hasLowerCase = /[a-z]/.test(password);
+      const hasNumber = /\d/.test(password);
+      const hasSpecialChar = /[@$!%*?&]/.test(password);
+      const isValid = hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar;
+      
+      if (!isValid) {
+        updateValidationState(this, false, 'Password must contain: uppercase, lowercase, number, and special character (@$!%*?&)');
+        this.setCustomValidity('Invalid password');
+      } else {
+        updateValidationState(this, true);
+        this.setCustomValidity('');
+      }
+      
+      // Also validate confirm password if it has value
+      if (confirmPasswordInput.value) {
+        confirmPasswordInput.dispatchEvent(new Event('input'));
+      }
+    });
+
+    // Confirm password validation
+    confirmPasswordInput.addEventListener('input', function() {
+      const password = passwordInput.value;
+      const confirmPassword = this.value;
+      const isValid = password === confirmPassword && password.length > 0;
+      
+      updateValidationState(this, isValid, 'Passwords do not match');
+      
+      if (!isValid) {
+        this.setCustomValidity('Passwords do not match');
+      } else {
+        this.setCustomValidity('');
+      }
+    });
+
+    // Form submission
+    form.addEventListener('submit', function (event) {
+      // Clear custom validity to allow backend validation
+      [usernameInput, emailInput, passwordInput, confirmPasswordInput].forEach(input => {
+        if (input.value.trim() === '') {
+          input.classList.add('is-invalid');
+        }
+        // Clear custom validity for email/username (let backend handle uniqueness)
+        if (input === emailInput || input === usernameInput) {
+          input.setCustomValidity('');
+        }
+      });
+
+      if (!form.checkValidity()) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+
+      // Show loading state
+      submitBtn.disabled = true;
+      submitBtn.querySelector('.btn-text').style.display = 'none';
+      submitBtn.querySelector('.btn-loading').style.display = 'inline-block';
+    }, false);
+  })();
+</script>
+
+<style>
+  .form-label {
+    font-weight: 500;
+    color: #222;
+    margin-bottom: 0.375rem;
+    font-size: 0.95rem;
+  }
+
+  .input-with-icon {
+    position: relative;
+  }
+
+  .password-wrapper {
+    position: relative;
+  }
+
+  .form-control {
+    border-radius: 8px;
+    padding: 0.75rem 2.5rem 0.75rem 0.75rem;
+    border: 2px solid #dddddd;
+    transition: all 0.3s ease;
+    min-height: 48px;
+  }
+
+  .password-wrapper .form-control {
+    padding-right: 5.5rem;
+  }
+
+  .form-control:focus {
+    border-color: #fe424d;
+    box-shadow: 0 0 0 0.2rem rgba(254, 66, 77, 0.15);
+    outline: none;
+  }
+
+  .form-control.is-valid {
+    border-color: #28a745;
+  }
+
+  .form-control.is-invalid {
+    border-color: #dc3545;
+  }
+
+  .toggle-password {
+    position: absolute;
+    right: 55px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #717171;
+    cursor: pointer;
+    padding: 0.5rem;
+    font-size: 1.1rem;
+    transition: color 0.2s ease;
+    z-index: 10;
+  }
+
+  .toggle-password:hover {
+    color: #fe424d;
+  }
+
+  .validation-icon {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.2rem;
+    display: none;
+    z-index: 5;
+  }
+
+  .validation-icon.valid {
+    display: block;
+    color: #28a745;
+  }
+
+  .validation-icon.valid::before {
+    content: "✓";
+    font-weight: bold;
+  }
+
+  .validation-icon.invalid {
+    display: block;
+    color: #dc3545;
+  }
+
+  .validation-icon.invalid::before {
+    content: "✕";
+    font-weight: bold;
+  }
+
+  .invalid-feedback {
+    display: block;
+    font-size: 0.875rem;
+    color: #dc3545;
+    margin-top: 0.25rem;
+    line-height: 1.4;
+    min-height: 18px;
+    visibility: hidden;
+  }
+
+  .form-control.is-invalid ~ .validation-icon ~ .invalid-feedback,
+  .form-control.is-invalid ~ .toggle-password ~ .validation-icon ~ .invalid-feedback {
+    visibility: visible;
+  }
+
+  .btn-success {
+    background-color: #fe424d;
+    border-color: #fe424d;
+    padding: 0.75rem;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+  }
+
+  .btn-success:hover:not(:disabled) {
+    background-color: #e03b46;
+    border-color: #e03b46;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(254, 66, 77, 0.3);
+  }
+
+  .btn-success:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  a {
+    color: #fe424d;
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  a:hover {
+    color: #e03b46;
+    text-decoration: underline;
+  }
+
+  h1 {
+    color: #222;
+    font-weight: 600;
+  }
+
+  .spinner-border-sm {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.15em;
+  }
+</style>

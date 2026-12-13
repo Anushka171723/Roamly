@@ -1,0 +1,72 @@
+<nav class="navbar navbar-expand-md navbar-light bg-light border-bottom sticky-top">
+  <div class="container-fluid navbar-shell">
+    
+    <!-- Brand -->
+    <a class="navbar-brand" href="/listings">
+<i class="fa-solid fa-compass"></i>
+    </a>
+
+    <!-- Toggler -->
+    <button 
+      class="navbar-toggler" 
+      type="button" 
+      data-bs-toggle="collapse" 
+      data-bs-target="#navbarNavAltMarkup"
+      aria-controls="navbarNavAltMarkup"
+      aria-expanded="false"
+      aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- Navbar Content -->
+    <div class="collapse navbar-collapse nav-collapse" id="navbarNavAltMarkup">
+      
+      <!-- Left Links -->
+      <div class="navbar-nav nav-main-links">
+        <a class="nav-link" href="/listings">Explore</a>
+      </div>
+      
+      <!-- Search Bar -->
+      <div class="navbar-nav nav-search-wrap ms-auto">
+          <form class="d-flex nav-search-form" role="search" action="/listings" method="GET">
+      <% const countryOptions = typeof countries !== "undefined" ? countries : []; %>
+      <% const activeCountry = typeof selectedCountry !== "undefined" ? selectedCountry : ""; %>
+      <% const activeCategory = typeof selectedCategory !== "undefined" ? selectedCategory : ""; %>
+      <select class="form-select search-inp" name="country" aria-label="Select country">
+        <option value="">All countries</option>
+        <% for(let country of countryOptions){ %>
+          <option value="<%= country %>" <%= activeCountry === country ? "selected" : "" %>><%= country %></option>
+        <% } %>
+      </select>
+      <% if (activeCategory) { %>
+        <input type="hidden" name="category" value="<%= activeCategory %>">
+      <% } %>
+      <button class="btn search-btn" type="submit"><i class="fa-solid fa-magnifying-glass"></i>Search</button>
+    </form>
+    </div>
+      <!-- Right Links -->
+      <div class="navbar-nav nav-auth-links ms-auto">
+        <% if(!currUser){ %>
+          <a class="nav-link" href="/listings/new">Become a Host</a>
+          <a class="nav-link" href="/bookings">My Bookings</a>
+          <a class="nav-link" href="/users/signup"><b>Sign Up</b></a>
+          <a class="nav-link" href="/users/login"><b>Login</b></a>
+        <% } else { %>
+          <% if(isHost) { %>
+            <!-- Host Navigation -->
+            <a class="nav-link" href="/listings/new">Host Dashboard</a>
+            <a class="nav-link" href="/listings/mylistings">My Listings</a>
+            <a class="nav-link" href="/bookings/host/bookings">Property Bookings</a>
+            <a class="nav-link" href="/users/logout"><b>Logout</b></a>
+          <% } else { %>
+            <!-- Guest Navigation -->
+            <a class="nav-link" href="/listings/new">Become a Host</a>
+            <a class="nav-link" href="/bookings">My Bookings</a>
+            <a class="nav-link" href="/users/logout"><b>Logout</b></a>
+          <% } %>
+        <% } %>
+      </div>
+
+    </div>
+  </div>
+</nav>

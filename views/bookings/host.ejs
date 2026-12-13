@@ -1,0 +1,110 @@
+<%- layout("/layout/boilerplate") %>
+
+<div class="host-bookings-container">
+  <h1 class="host-bookings-title">Property Bookings</h1>
+  
+  <!-- Statistics Overview -->
+  <div class="host-stats-grid">
+    <div class="stat-card-host">
+      <div class="stat-icon-host earnings">
+        <i class="fa-solid fa-indian-rupee-sign"></i>
+      </div>
+      <div class="stat-content-host">
+        <p class="stat-label-host">Total Revenue</p>
+        <h3 class="stat-value-host">₹<%= stats.totalRevenue.toLocaleString('en-IN') %></h3>
+      </div>
+    </div>
+    
+    <div class="stat-card-host">
+      <div class="stat-icon-host bookings">
+        <i class="fa-solid fa-calendar-check"></i>
+      </div>
+      <div class="stat-content-host">
+        <p class="stat-label-host">Total Bookings</p>
+        <h3 class="stat-value-host"><%= stats.totalBookings %></h3>
+      </div>
+    </div>
+    
+    <div class="stat-card-host">
+      <div class="stat-icon-host active">
+        <i class="fa-solid fa-house-user"></i>
+      </div>
+      <div class="stat-content-host">
+        <p class="stat-label-host">Active Bookings</p>
+        <h3 class="stat-value-host"><%= stats.activeBookings %></h3>
+      </div>
+    </div>
+    
+    <div class="stat-card-host">
+      <div class="stat-icon-host cancelled">
+        <i class="fa-solid fa-circle-xmark"></i>
+      </div>
+      <div class="stat-content-host">
+        <p class="stat-label-host">Cancelled Bookings</p>
+        <h3 class="stat-value-host"><%= stats.cancelledBookings %></h3>
+      </div>
+    </div>
+  </div>
+  
+  <% if (bookings.length === 0) { %>
+    <div class="no-bookings">
+      <i class="fa-solid fa-calendar-xmark"></i>
+      <h3>No bookings yet</h3>
+      <p>Your properties haven't received any bookings yet.</p>
+      <a href="/listings" class="btn-explore">View My Properties</a>
+    </div>
+  <% } else { %>
+    <div class="host-bookings-list">
+      <% for (let booking of bookings) { %>
+        <div class="host-booking-card">
+          <div class="host-booking-property">
+            <img src="<%= booking.listing.image.url %>" alt="<%= booking.listing.title %>">
+            <div class="host-booking-property-info">
+              <h4><%= booking.listing.title %></h4>
+              <p class="property-location-small">
+                <i class="fa-solid fa-location-dot"></i>
+                <%= booking.listing.location %>
+              </p>
+            </div>
+          </div>
+          
+          <div class="host-booking-guest">
+            <div class="guest-avatar-small">
+              <%= booking.guest.username.charAt(0).toUpperCase() %>
+            </div>
+            <div>
+              <p class="guest-name"><%= booking.guest.username %></p>
+              <p class="guest-email-small"><%= booking.guest.email %></p>
+            </div>
+          </div>
+          
+          <div class="host-booking-dates">
+            <div class="date-range-compact">
+              <i class="fa-solid fa-calendar-days"></i>
+              <div>
+                <p class="date-from"><%= new Date(booking.checkIn).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }) %></p>
+                <p class="date-to"><%= new Date(booking.checkOut).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) %></p>
+              </div>
+            </div>
+            <p class="nights-count"><%= booking.numberOfNights %> nights • <%= booking.guests %> guests</p>
+          </div>
+          
+          <div class="host-booking-earnings">
+            <p class="earnings-label">Booking Value</p>
+            <p class="earnings-amount">₹<%= booking.totalPrice.toLocaleString('en-IN') %></p>
+          </div>
+          
+          <div class="host-booking-status">
+            <span class="status-badge status-<%= booking.status %>">
+              <%= booking.status.charAt(0).toUpperCase() + booking.status.slice(1) %>
+            </span>
+          </div>
+          
+          <div class="host-booking-actions">
+            <a href="/bookings/<%= booking._id %>" class="btn-view-host">View Details</a>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</div>
