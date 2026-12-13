@@ -1,0 +1,44 @@
+<% layout("/layout/boilerplate") %>
+<div class="row mt-4">
+  <div class="col-md-8 offset-md-2">
+    <h3 class="mb-3">Cancel booking</h3>
+    <p>
+      <strong><%= booking.listing ? booking.listing.title : 'Listing' %></strong><br>
+      <%= formatDate(booking.checkIn) %> → <%= formatDate(booking.checkOut) %> · <%= nightsOf(booking) %> nights
+    </p>
+
+    <% if (!check.allowed) { %>
+      <div class="alert alert-warning"><%= check.reason %></div>
+      <a href="/bookings/<%= booking._id %>" class="btn btn-outline-dark">Back to booking</a>
+    <% } else { %>
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title">Refund preview</h5>
+          <p class="text-muted mb-2">
+            <%= check.daysBefore %> <%= check.daysBefore === 1 ? 'day' : 'days' %> before check-in
+            <% if (bookingRole === 'host') { %>· host cancellation: full refund to the guest<% } %>
+          </p>
+          <div class="price-breakdown" data-refund-preview="<%= refund.totalPaise %>">
+            <div class="price-row"><span>Nightly</span><span><%= formatPaise(refund.nightlyPaise) %></span></div>
+            <div class="price-row"><span>Cleaning fee</span><span><%= formatPaise(refund.cleaningPaise) %></span></div>
+            <div class="price-row"><span>Service fee</span><span><%= formatPaise(refund.servicePaise) %></span></div>
+            <div class="price-row"><span>Taxes (illustrative)</span><span><%= formatPaise(refund.taxPaise) %></span></div>
+            <div class="price-row total-row"><span><strong>Refund total</strong></span><span><strong><%= formatPaise(refund.totalPaise) %></strong></span></div>
+          </div>
+          <% if (refund.note) { %><p class="text-muted small mt-2"><%= refund.note %></p><% } %>
+        </div>
+      </div>
+      <p class="small text-muted">
+        Policy (<%= (booking.cancellationPolicy && booking.cancellationPolicy.name) || 'standard' %>): 7+ days before check-in refunds 100% of nightly and cleaning; 3–6 days refunds 50% of nightly plus cleaning; under 3 days refunds cleaning only. The service fee is non-refundable; taxes are refunded in proportion.
+      </p>
+      <form method="POST" action="/bookings/<%= booking._id %>/cancel">
+        <div class="mb-3">
+          <label for="reason" class="form-label">Reason (optional)</label>
+          <textarea id="reason" name="reason" maxlength="500" class="form-control"></textarea>
+        </div>
+        <button type="submit" class="btn btn-danger">Confirm cancellation</button>
+        <a href="/bookings/<%= booking._id %>" class="btn btn-outline-dark ms-2">Keep booking</a>
+      </form>
+    <% } %>
+  </div>
+</div>
