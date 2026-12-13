@@ -74,7 +74,8 @@ passport.deserializeUser(User.deserializeUser());
 app.use((req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error=req.flash("error");
-  app.locals.currUser=req.user;
+  // Per-request: app.locals is shared by every request and leaked users across sessions.
+  res.locals.currUser = req.user;
   next();
 });
 
