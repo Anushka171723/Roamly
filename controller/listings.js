@@ -224,7 +224,17 @@ module.exports.showListing = async (req, res) => {
   };
   const idempotencyKey = crypto.randomUUID();
 
-  res.render("listings/show.ejs", { listing, bookingCount, bookingWindow, idempotencyKey });
+  // Wishlist state and review eligibility (reviews only after a completed stay).
+  let inWishlist = false;
+  let canReview = false;
+  if (req.user) {
+    const Wishlist = require("../models/wishlist");
+    const { findEligibleBooking } = require("../services/reviewEligibility");
+    inWishlist = Boolean(await Wishlist.exists({ user: req.user._id, listing: listing._id }));
+    canReview = Boolean(await findEligibleBooking(req.user._id, listing._id));
+  }
+
+  res.render("listings/show.ejs", { listing, bookingCount, bookingWindow, idempotencyKey, inWishlist, canReview });
 };
 
 

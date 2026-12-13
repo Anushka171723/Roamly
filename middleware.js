@@ -53,9 +53,11 @@ module.exports.validateReview = (req, res, next) => {
 module.exports.isReviewAuthor = async (req, res, next) => {
     const { id,reviewId } = req.params;
 
+    if (!isValidObjectId(reviewId)) throw httpError(404, "Review not found.", "NOT_FOUND");
     let review = await Review.findById(reviewId);
+    if (!review) throw httpError(404, "Review not found.", "NOT_FOUND");
 
-    if (!review.author.equals(req.user._id)) {
+    if (!review.author || !review.author.equals(req.user._id)) {
       req.flash("error", "You are not author of this review!");
       return res.redirect(`/listings/${id}`);
     }

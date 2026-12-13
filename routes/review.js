@@ -15,7 +15,7 @@ router.post("/",
 //delete review route 
 router.delete("/:reviewId",
   isLoggedIn,
-  isReviewAuthor,
+  wrapAsync(isReviewAuthor),
     wrapAsync(reviewController.destroyReview)
 );
 module.exports=router;

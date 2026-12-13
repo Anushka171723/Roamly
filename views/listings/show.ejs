@@ -22,6 +22,19 @@
 <div class="show-page-container">
   <!-- Title -->
   <h2 class="show-title"><%= listing.title %></h2>
+  <% if (currUser && listing.owner && !listing.owner._id.equals(currUser._id)) { %>
+    <% if (inWishlist) { %>
+      <form method="POST" action="/wishlist/<%= listing._id %>?_method=DELETE" class="mb-2">
+        <input type="hidden" name="returnTo" value="/listings/<%= listing._id %>">
+        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-heart"></i> Saved</button>
+      </form>
+    <% } else { %>
+      <form method="POST" action="/wishlist/<%= listing._id %>" class="mb-2">
+        <input type="hidden" name="returnTo" value="/listings/<%= listing._id %>">
+        <button type="submit" class="btn btn-sm btn-outline-dark"><i class="fa-regular fa-heart"></i> Save</button>
+      </form>
+    <% } %>
+  <% } %>
 
   <!-- Hero Image -->
   <div class="show-hero-image">
@@ -123,7 +136,7 @@
       <% } %>
 
       <!-- Review Form for Guests (After all reviews) -->
-      <% if (currUser && listing.owner && !listing.owner._id.equals(currUser._id)) { %>
+      <% if (canReview) { %>
         <hr class="show-divider">
         
         <div class="review-form-main-section">
