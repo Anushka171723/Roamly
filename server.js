@@ -18,6 +18,9 @@ async function start() {
   await Promise.all([Booking.init(), BookingNight.init()]);
   console.log("booking indexes ready");
 
+  // Backstop for lazy hold expiry / completion (every step is CAS, safe on many instances).
+  require("./services/sweeper").start();
+
   const PORT = process.env.PORT || 8080;
   return app.listen(PORT, () => {
     console.log(`server is listening on port ${PORT}`);
