@@ -72,6 +72,23 @@ module.exports.bookingSchema = Joi.object({
   _csrf: Joi.string().allow(""),
 });
 
+const rupees = Joi.string()
+  .trim()
+  .allow("")
+  .pattern(/^\d{1,6}(\.\d{1,2})?$/)
+  .messages({ "string.pattern.base": "{#label} must be a rupee amount" });
+
+module.exports.searchQuerySchema = Joi.object({
+  country: Joi.string().trim().allow("").max(80),
+  category: Joi.string().trim().allow("").max(40),
+  minPrice: rupees.label("Min price"),
+  maxPrice: rupees.label("Max price"),
+  guests: Joi.number().integer().min(1).max(16).allow(""),
+  checkIn: dateStr.allow("").label("Check-in"),
+  checkOut: dateStr.allow("").label("Check-out"),
+  page: Joi.number().integer().min(1).max(1000).allow(""),
+});
+
 module.exports.cancelSchema = Joi.object({
   reason: Joi.string().allow("").max(500),
   _csrf: Joi.string().allow(""),

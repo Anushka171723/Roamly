@@ -39,9 +39,58 @@ const categorySearchTerms = {
   Boats: ["boat", "lake", "yacht", "houseboat", "canal"],
 };
 
+const SEARCH_PAGE_SIZE = 24;
+const SEARCH_MAX_RANGE_DAYS = 90;
+
+// Builds the Mongo conditions for the price / guests / dates filters.
+async function searchConditions(q) {
+  const { daysBetween } = require("../utils/dates");
+  const and = [];
+  const minPaise = q.minPrice ? rupeesToPaise(q.minPrice) : null;
+  const maxPaise = q.maxPrice ? rupeesToPaise(q.maxPrice) : null;
+  if (minPaise !== null && maxPaise !== null && minPaise > maxPaise) {
+    throw new ExpressError(400, "Min price must not be more than max price");
+  }
+  if (minPaise !== null || maxPaise !== null) {
+    const paiseRange = {};
+    const rupeeRange = {};
+    if (minPaise !== null) { paiseRange.$gte = minPaise; rupeeRange.$gte = minPaise / 100; }
+    if (maxPaise !== null) { paiseRange.$lte = maxPaise; rupeeRange.$lte = maxPaise / 100; }
+    // legacy listings without a paise price are matched on the old rupee field
+    and.push({ $or: [{ "pricing.nightlyPaise": paiseRange }, { "pricing.nightlyPaise": { $exists: false }, price: rupeeRange }] });
+  }
+  if (q.guests) {
+    const g = Number(q.guests);
+    const legacy = g <= bookingConfig.DEFAULT_MAX_GUESTS ? [{ maxGuests: { $exists: false } }] : [];
+    and.push({ $or: [{ maxGuests: { $gte: g } }, ...legacy] });
+  }
+  if (q.checkIn || q.checkOut) {
+    if (!q.checkIn || !q.checkOut) throw new ExpressError(400, "Give both check-in and check-out to search by dates");
+    const { isValidDateStr } = require("../utils/dates");
+    if (!isValidDateStr(q.checkIn) || !isValidDateStr(q.checkOut) || q.checkOut <= q.checkIn) {
+      throw new ExpressError(400, "Check-out must be a real date after check-in");
+    }
+    if (daysBetween(q.checkIn, q.checkOut) > SEARCH_MAX_RANGE_DAYS) {
+      throw new ExpressError(400, `Date searches are limited to ${SEARCH_MAX_RANGE_DAYS} nights`);
+    }
+    const bookingSvc = require("../services/bookings");
+    const BookingNight = require("../models/bookingNight");
+    await bookingSvc.expireDueHoldsInRange(q.checkIn, q.checkOut); // lazy expiry on availability checks
+    const booked = await BookingNight.distinct("listing", { night: { $gte: q.checkIn, $lt: q.checkOut } });
+    if (booked.length) and.push({ _id: { $nin: booked } });
+  }
+  return and;
+}
+
 module.exports.index = async (req, res) => {
-  const selectedCountry = (req.query.country || "").trim();
-  const selectedCategory = (req.query.category || "").trim();
+  const { searchQuerySchema } = require("../schema");
+  const { error, value: q } = searchQuerySchema.validate(req.query, { abortEarly: true, convert: true });
+  if (error) {
+    req.flash("error", error.details[0].message.replace(/"/g, ""));
+    return res.redirect("/listings");
+  }
+  const selectedCountry = (q.country || "").trim();
+  const selectedCategory = (q.category || "").trim();
   const countryFilters = {};
   const filters = {};
 
@@ -52,20 +101,28 @@ module.exports.index = async (req, res) => {
     filters.category = new RegExp(`^${escapeRegex(selectedCategory)}$`, "i");
   }
 
-  let allListings = await Listing.find({
-    ...countryFilters,
-    ...filters,
-  });
+  let extra;
+  try {
+    extra = await searchConditions(q);
+  } catch (err) {
+    if (err.statusCode !== 400) throw err;
+    req.flash("error", err.message);
+    return res.redirect("/listings");
+  }
+  const withExtra = (base) => (extra.length ? { ...base, $and: extra } : base);
+  const page = Number(q.page) || 1;
+
+  let query = withExtra({ ...countryFilters, ...filters });
+  let total = await Listing.countDocuments(query);
 
   // Backward-compatible fallback for older listings that may not have categories yet.
-  if (selectedCategory && allListings.length === 0) {
+  if (selectedCategory && total === 0) {
     const terms = categorySearchTerms[selectedCategory] || [selectedCategory];
     const keywordRegex = new RegExp(
       terms.map((term) => escapeRegex(term)).join("|"),
       "i"
     );
-
-    allListings = await Listing.find({
+    query = withExtra({
       ...countryFilters,
       $or: [
         { title: keywordRegex },
@@ -73,16 +130,39 @@ module.exports.index = async (req, res) => {
         { location: keywordRegex },
       ],
     });
+    total = await Listing.countDocuments(query);
   }
+
+  const allListings = await Listing.find(query)
+    .sort({ _id: -1 })
+    .skip((page - 1) * SEARCH_PAGE_SIZE)
+    .limit(SEARCH_PAGE_SIZE);
 
   const countries = await Listing.distinct("country");
   countries.sort((a, b) => a.localeCompare(b));
+
+  const search = {
+    country: selectedCountry,
+    category: selectedCategory,
+    minPrice: q.minPrice || "",
+    maxPrice: q.maxPrice || "",
+    guests: q.guests || "",
+    checkIn: q.checkIn || "",
+    checkOut: q.checkOut || "",
+  };
+  const pageQuery = (p) =>
+    new URLSearchParams(Object.entries({ ...search, page: String(p) }).filter(([, v]) => v !== "")).toString();
 
   res.render("listings/index.ejs", {
     allListings,
     countries,
     selectedCountry,
     selectedCategory,
+    search,
+    page,
+    totalPages: Math.max(1, Math.ceil(total / SEARCH_PAGE_SIZE)),
+    total,
+    pageQuery,
   });
 };
 
