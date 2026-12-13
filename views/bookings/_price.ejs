@@ -1,0 +1,30 @@
+<div class="price-breakdown" data-total-paise="<%= p.totalPaise %>">
+  <div class="price-row">
+    <span><%= formatPaise(p.nightlyBasePaise || 0) %> base × <%= p.nights %> <%= p.nights === 1 ? 'night' : 'nights' %></span>
+    <span><%= formatPaise(p.nightlySubtotalPaise) %></span>
+  </div>
+  <% if (p.lengthDiscountPaise) { %>
+    <div class="price-row">
+      <span>Length-of-stay discount (<%= p.lengthDiscountBps / 100 %>%)</span>
+      <span>-<%= formatPaise(p.lengthDiscountPaise) %></span>
+    </div>
+  <% } %>
+  <div class="price-row">
+    <span>Cleaning fee</span>
+    <span><%= formatPaise(p.cleaningFeePaise) %></span>
+  </div>
+  <div class="price-row">
+    <span>Service fee</span>
+    <span><%= formatPaise(p.serviceFeePaise) %></span>
+  </div>
+  <% if (p.version !== 'legacy') { %>
+    <div class="price-row">
+      <span>Taxes (illustrative <%= (p.taxRateBps || 0) / 100 %>%, not GST)</span>
+      <span><%= formatPaise(p.taxPaise) %></span>
+    </div>
+  <% } %>
+  <div class="price-row total-row">
+    <span><strong>Total</strong></span>
+    <span><strong><%= formatPaise(p.totalPaise) %></strong></span>
+  </div>
+</div>

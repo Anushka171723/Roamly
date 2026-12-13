@@ -17,7 +17,7 @@
           <div class="booking-card-image">
             <img src="<%= booking.listing.image.url %>" alt="<%= booking.listing.title %>">
             <span class="status-badge status-<%= booking.status %>">
-              <%= booking.status.charAt(0).toUpperCase() + booking.status.slice(1) %>
+              <%= statusLabel(booking.status) %>
             </span>
           </div>
           
@@ -31,9 +31,9 @@
             <div class="booking-details">
               <div class="booking-detail-item">
                 <i class="fa-solid fa-calendar-days"></i>
-                <span><%= new Date(booking.checkIn).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) %></span>
+                <span><%= formatDate(booking.checkIn) %></span>
                 <span>→</span>
-                <span><%= new Date(booking.checkOut).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) %></span>
+                <span><%= formatDate(booking.checkOut) %></span>
               </div>
               
               <div class="booking-detail-item">
@@ -43,12 +43,12 @@
               
               <div class="booking-detail-item">
                 <i class="fa-solid fa-moon"></i>
-                <span><%= booking.numberOfNights %> <%= booking.numberOfNights === 1 ? 'night' : 'nights' %></span>
+                <span><%= nightsOf(booking) %> <%= nightsOf(booking) === 1 ? 'night' : 'nights' %></span>
               </div>
               
               <div class="booking-price-total">
                 <span>Total:</span>
-                <strong>₹<%= booking.totalPrice.toLocaleString('en-IN') %></strong>
+                <strong><%= formatPaise(pricingOf(booking).totalPaise) %></strong>
               </div>
             </div>
             

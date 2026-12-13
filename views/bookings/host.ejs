@@ -82,21 +82,21 @@
             <div class="date-range-compact">
               <i class="fa-solid fa-calendar-days"></i>
               <div>
-                <p class="date-from"><%= new Date(booking.checkIn).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }) %></p>
-                <p class="date-to"><%= new Date(booking.checkOut).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) %></p>
+                <p class="date-from"><%= formatDate(booking.checkIn) %></p>
+                <p class="date-to"><%= formatDate(booking.checkOut) %></p>
               </div>
             </div>
-            <p class="nights-count"><%= booking.numberOfNights %> nights • <%= booking.guests %> guests</p>
+            <p class="nights-count"><%= nightsOf(booking) %> nights • <%= booking.guests %> guests</p>
           </div>
           
           <div class="host-booking-earnings">
             <p class="earnings-label">Booking Value</p>
-            <p class="earnings-amount">₹<%= booking.totalPrice.toLocaleString('en-IN') %></p>
+            <p class="earnings-amount"><%= formatPaise(pricingOf(booking).totalPaise) %></p>
           </div>
           
           <div class="host-booking-status">
             <span class="status-badge status-<%= booking.status %>">
-              <%= booking.status.charAt(0).toUpperCase() + booking.status.slice(1) %>
+              <%= statusLabel(booking.status) %>
             </span>
           </div>
           

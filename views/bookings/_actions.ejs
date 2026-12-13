@@ -1,0 +1,8 @@
+<% if (booking.status === 'pending_hold') { %>
+  <div class="booking-actions" data-hold-expires="<%= booking.holdExpiresAt ? booking.holdExpiresAt.toISOString() : '' %>">
+    <p class="mb-2">
+      <i class="fa-solid fa-clock"></i>
+      These dates are held until <strong><%= booking.holdExpiresAt ? booking.holdExpiresAt.toLocaleTimeString('en-IN', { timeZone: booking.listingTimezone || 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : '' %></strong>.
+    </p>
+  </div>
+<% } %>

@@ -37,6 +37,25 @@ module.exports.listingSchema = Joi.object({
   }).required(),
 });
 
+const dateStr = Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).messages({
+  "string.pattern.base": "{#label} must be a date in YYYY-MM-DD format",
+});
+
+module.exports.bookingSchema = Joi.object({
+  listingId: Joi.string().hex().length(24).required(),
+  checkIn: dateStr.required().label("Check-in"),
+  checkOut: dateStr.required().label("Check-out"),
+  guests: Joi.number().integer().min(1).max(16).required(),
+  idempotencyKey: Joi.string().pattern(/^[A-Za-z0-9_-]{8,64}$/).required(),
+  specialRequests: Joi.string().allow("").max(500),
+  _csrf: Joi.string().allow(""),
+});
+
+module.exports.cancelSchema = Joi.object({
+  reason: Joi.string().allow("").max(500),
+  _csrf: Joi.string().allow(""),
+});
+
 module.exports.reviewSchema=Joi.object({
     review:Joi.object({
         rating: Joi.number().required().min(1).max(5),

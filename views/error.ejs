@@ -1,0 +1,8 @@
+<% layout("/layout/boilerplate") %>
+<div class="row mt-5">
+  <div class="col-md-8 offset-md-2 text-center">
+    <h2 class="mb-3"><%= statusCode === 404 ? "Not found" : statusCode === 409 ? "Not available" : statusCode >= 500 ? "Something went wrong" : "We couldn't do that" %></h2>
+    <p class="text-muted" data-status="<%= statusCode %>"><%= message %></p>
+    <a href="/listings" class="btn btn-dark mt-3">Back to listings</a>
+  </div>
+</div>

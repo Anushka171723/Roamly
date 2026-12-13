@@ -5,18 +5,16 @@
     
     <!-- Header with Status -->
     <div class="booking-header">
-      <h1>Booking Confirmation</h1>
-      <span class="status-badge-large status-<%= booking.status %>">
-        <% if (booking.status === 'confirmed') { %>
+      <h1><%= bookingRole === 'host' ? 'Guest Booking' : 'Your Booking' %></h1>
+      <span class="status-badge-large status-<%= booking.status %>" data-status="<%= booking.status %>">
+        <% if (booking.status === 'confirmed' || booking.status === 'completed') { %>
           <i class="fa-solid fa-circle-check"></i>
-        <% } else if (booking.status === 'cancelled') { %>
-          <i class="fa-solid fa-circle-xmark"></i>
-        <% } else if (booking.status === 'pending') { %>
+        <% } else if (booking.status === 'pending_hold') { %>
           <i class="fa-solid fa-clock"></i>
         <% } else { %>
-          <i class="fa-solid fa-circle-check"></i>
+          <i class="fa-solid fa-circle-xmark"></i>
         <% } %>
-        <%= booking.status.charAt(0).toUpperCase() + booking.status.slice(1) %>
+        <%= statusLabel(booking.status) %>
       </span>
     </div>
 
@@ -50,18 +48,18 @@
       <div class="dates-grid">
         <div class="date-box">
           <label>Check-in</label>
-          <p class="date-value"><%= new Date(booking.checkIn).toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) %></p>
+          <p class="date-value"><%= formatDate(booking.checkIn) %></p>
         </div>
         <div class="date-separator">
           <i class="fa-solid fa-arrow-right"></i>
         </div>
         <div class="date-box">
           <label>Check-out</label>
-          <p class="date-value"><%= new Date(booking.checkOut).toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) %></p>
+          <p class="date-value"><%= formatDate(booking.checkOut) %></p>
         </div>
       </div>
       <div class="booking-meta">
-        <span><i class="fa-solid fa-moon"></i> <%= booking.numberOfNights %> <%= booking.numberOfNights === 1 ? 'night' : 'nights' %></span>
+        <span><i class="fa-solid fa-moon"></i> <%= nightsOf(booking) %> <%= nightsOf(booking) === 1 ? 'night' : 'nights' %></span>
         <span><i class="fa-solid fa-users"></i> <%= booking.guests %> <%= booking.guests === 1 ? 'guest' : 'guests' %></span>
       </div>
     </div>
@@ -72,24 +70,15 @@
         <i class="fa-solid fa-receipt"></i>
         Price Summary
       </h3>
-      <div class="price-breakdown">
-        <div class="price-row">
-          <span>₹<%= booking.nightlyRate.toLocaleString('en-IN') %> × <%= booking.numberOfNights %> <%= booking.numberOfNights === 1 ? 'night' : 'nights' %></span>
-          <span>₹<%= (booking.nightlyRate * booking.numberOfNights).toLocaleString('en-IN') %></span>
+      <%- include("_price.ejs", { p: pricingOf(booking) }) %>
+      <% if (booking.refund) { %>
+        <div class="price-breakdown mt-3" data-refund-total="<%= booking.refund.totalPaise %>">
+          <div class="price-row total-row">
+            <span><strong>Refund</strong></span>
+            <span><strong><%= formatPaise(booking.refund.totalPaise) %></strong></span>
+          </div>
         </div>
-        <div class="price-row">
-          <span>Cleaning fee</span>
-          <span>₹<%= booking.cleaningFee.toLocaleString('en-IN') %></span>
-        </div>
-        <div class="price-row">
-          <span>Service fee</span>
-          <span>₹<%= booking.serviceFee.toLocaleString('en-IN') %></span>
-        </div>
-        <div class="price-row total-row">
-          <span><strong>Total</strong></span>
-          <span><strong>₹<%= booking.totalPrice.toLocaleString('en-IN') %></strong></span>
-        </div>
-      </div>
+      <% } %>
     </div>
 
     <!-- Booking Reference & Date -->
@@ -106,23 +95,14 @@
           <i class="fa-solid fa-clock"></i>
           <div>
             <label>Booked On</label>
-            <p><%= new Date(booking.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) %></p>
+            <p><%= booking.createdAt ? new Date(booking.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }) : '' %></p>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Cancel Button (if confirmed and future) -->
-    <% if (booking.status === 'confirmed' && new Date(booking.checkIn) > new Date()) { %>
-      <div class="booking-actions">
-        <form method="POST" action="/bookings/<%= booking._id %>/cancel" class="cancel-form-inline">
-          <button type="submit" class="btn-cancel-booking" onclick="return confirm('Are you sure you want to cancel this booking?')">
-            <i class="fa-solid fa-circle-xmark"></i>
-            Cancel Booking
-          </button>
-        </form>
-      </div>
-    <% } %>
+    <!-- Actions depend on status and on whether the viewer is the guest or the host -->
+    <%- include("_actions.ejs") %>
 
     <!-- Back Button -->
     <div class="booking-footer">

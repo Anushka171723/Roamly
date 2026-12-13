@@ -37,6 +37,7 @@ app.set("views", path.join(__dirname, "views"));
 app.locals.formatPaise = require("./utils/money").formatPaise;
 app.locals.paiseToRupeesString = require("./utils/money").paiseToRupeesString;
 app.locals.nightlyPaiseOf = require("./utils/listingPricing").nightlyPaiseOf;
+Object.assign(app.locals, require("./utils/bookingView"));
 
 // Session store reuses the mongoose client once server.js (or a test) connects.
 const clientPromise = new Promise((resolve) => {
@@ -119,10 +120,21 @@ app.all("*", (req, res, next) => {
 });
 
 
-// Error Handler
+// Error Handler: correct status, error page (or JSON), no internals leaked on 5xx.
 app.use((err, req, res, next) => {
-  const { statusCode = 500, message = "Something went wrong" } = err;
-  res.status(statusCode).send(message);
+  if (res.headersSent) return next(err);
+  const statusCode = Number.isInteger(err.statusCode) ? err.statusCode : 500;
+  const message = statusCode < 500 ? err.message || "Request failed" : "Something went wrong";
+  if (statusCode >= 500 && process.env.NODE_ENV !== "test") console.error(err);
+  if (res.locals.currUser === undefined) res.locals.currUser = req.user;
+  if (res.locals.isHost === undefined) res.locals.isHost = false;
+  if (!res.locals.success) res.locals.success = [];
+  if (!res.locals.error) res.locals.error = [];
+  res.status(statusCode);
+  if (req.accepts(["html", "json"]) === "json") {
+    return res.json({ error: message, code: err.code });
+  }
+  res.render("error", { statusCode, message });
 });
 
 module.exports = app;
