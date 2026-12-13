@@ -44,6 +44,10 @@ router
     wrapAsync(listingController.destroyListing)
   );
 
+// Advisory availability and price quote (JSON)
+router.get("/:id/availability", wrapAsync(listingController.availability));
+router.get("/:id/quote", wrapAsync(listingController.quote));
+
 // Edit Route
 router.get("/:id/edit", 
   isLoggedIn

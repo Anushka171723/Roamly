@@ -165,6 +165,47 @@ module.exports.showListing = async (req, res) => {
 
 
 
+// GET /listings/:id/availability?from&to  (advisory only; the booking guarantee
+// is the unique night index). Expires due holds in the range first (lazy expiry).
+module.exports.availability = async (req, res) => {
+  const bookingSvc = require("../services/bookings");
+  const BookingNight = require("../models/bookingNight");
+  const { isValidDateStr, daysBetween } = require("../utils/dates");
+  const listing = await bookingSvc.loadListing(req.params.id);
+  const tz = timezoneOf(listing);
+  const from = req.query.from || todayInTz(tz);
+  const to = req.query.to || addDays(from, 90);
+  if (!isValidDateStr(from) || !isValidDateStr(to) || to <= from) {
+    throw new ExpressError(400, "from and to must be YYYY-MM-DD dates with to after from");
+  }
+  if (daysBetween(from, to) > bookingConfig.AVAILABILITY_MAX_DAYS) {
+    throw new ExpressError(400, `Range is limited to ${bookingConfig.AVAILABILITY_MAX_DAYS} days`);
+  }
+  await bookingSvc.expireDueHoldsInRange(from, to, [listing._id]);
+  const nights = await BookingNight.find({ listing: listing._id, night: { $gte: from, $lt: to } }, { night: 1 })
+    .sort({ night: 1 })
+    .lean();
+  res.json({
+    listingId: String(listing._id),
+    timezone: tz,
+    from,
+    to,
+    bookedNights: nights.map((n) => n.night),
+    advisory: true,
+  });
+};
+
+// GET /listings/:id/quote?checkIn&checkOut&guests: same pricing function as booking creation.
+module.exports.quote = async (req, res) => {
+  const bookingSvc = require("../services/bookings");
+  const pricing = require("../services/pricing");
+  const listing = await bookingSvc.loadListing(req.params.id);
+  const { checkIn, checkOut } = req.query;
+  const guests = req.query.guests || "1";
+  bookingSvc.validateStay(listing, { checkIn, checkOut, guests });
+  res.json({ quote: pricing.quote(listing, checkIn, checkOut) });
+};
+
 // ✅ CREATE LISTING
 module.exports.createListings = async (req, res) => {
 
