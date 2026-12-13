@@ -90,38 +90,20 @@ module.exports.renderNewForm = (req, res) => {
 
 // My Listings (for hosts)
 module.exports.myListings = async (req, res) => {
-  const myListings = await Listing.find({ owner: req.user._id }).sort({ createdAt: -1 });
-  const Booking = require("../models/booking");
-  
-  // Get booking stats for each listing
-  const listingsWithStats = await Promise.all(
-    myListings.map(async (listing) => {
-      const bookingCount = await Booking.countDocuments({
-        listing: listing._id,
-        status: { $in: ["confirmed", "completed"] }
-      });
-      const totalRevenue = await Booking.aggregate([
-        {
-          $match: {
-            listing: listing._id,
-            status: { $in: ["confirmed", "completed"] }
-          }
-        },
-        {
-          $group: {
-            _id: null,
-            total: { $sum: "$totalPrice" }
-          }
-        }
-      ]);
-      
-      return {
-        ...listing.toObject(),
-        bookingCount,
-        totalRevenue: totalRevenue[0]?.total || 0
-      };
-    })
-  );
+  const myListings = await Listing.find({ owner: req.user._id }).sort({ _id: -1 });
+  const bookingSvc = require("../services/bookings");
+  await bookingSvc.completeDueBookings({ host: req.user._id });
+
+  // One aggregation for all listings (no per-listing queries). Earnings in paise.
+  const stats = await bookingSvc.listingStatsForHost(req.user._id);
+  const listingsWithStats = myListings.map((listing) => {
+    const s = stats.get(String(listing._id));
+    return {
+      ...listing.toObject(),
+      bookingCount: s ? s.bookingCount : 0,
+      earningsPaise: s ? s.earningsPaise : 0,
+    };
+  });
   
   res.render("listings/mylistings.ejs", { myListings: listingsWithStats });
 };

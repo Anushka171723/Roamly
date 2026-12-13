@@ -10,8 +10,9 @@
         <i class="fa-solid fa-indian-rupee-sign"></i>
       </div>
       <div class="stat-content-host">
-        <p class="stat-label-host">Total Revenue</p>
-        <h3 class="stat-value-host">₹<%= stats.totalRevenue.toLocaleString('en-IN') %></h3>
+        <p class="stat-label-host">Host earnings</p>
+        <h3 class="stat-value-host" data-stat="earnings" data-paise="<%= stats.earningsPaise %>"><%= formatPaise(stats.earningsPaise) %></h3>
+        <small class="text-muted">Nightly + cleaning, after refunds. Excludes service fee and taxes.</small>
       </div>
     </div>
     
@@ -20,8 +21,8 @@
         <i class="fa-solid fa-calendar-check"></i>
       </div>
       <div class="stat-content-host">
-        <p class="stat-label-host">Total Bookings</p>
-        <h3 class="stat-value-host"><%= stats.totalBookings %></h3>
+        <p class="stat-label-host">Upcoming</p>
+        <h3 class="stat-value-host" data-stat="upcoming"><%= stats.upcoming %></h3>
       </div>
     </div>
     
@@ -30,8 +31,8 @@
         <i class="fa-solid fa-house-user"></i>
       </div>
       <div class="stat-content-host">
-        <p class="stat-label-host">Active Bookings</p>
-        <h3 class="stat-value-host"><%= stats.activeBookings %></h3>
+        <p class="stat-label-host">Current stays</p>
+        <h3 class="stat-value-host" data-stat="current"><%= stats.current %></h3>
       </div>
     </div>
     
@@ -40,25 +41,45 @@
         <i class="fa-solid fa-circle-xmark"></i>
       </div>
       <div class="stat-content-host">
-        <p class="stat-label-host">Cancelled Bookings</p>
-        <h3 class="stat-value-host"><%= stats.cancelledBookings %></h3>
+        <p class="stat-label-host">Cancelled</p>
+        <h3 class="stat-value-host" data-stat="cancelled"><%= stats.cancelled %></h3>
       </div>
     </div>
   </div>
+
+  <form class="row g-2 mb-4" method="GET" action="/bookings/host/bookings">
+    <div class="col-md-4">
+      <select class="form-select" name="status" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <% for (const s of statuses) { %>
+          <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= statusLabel(s) %></option>
+        <% } %>
+      </select>
+    </div>
+    <div class="col-md-5">
+      <select class="form-select" name="listingId" aria-label="Filter by listing">
+        <option value="">All my listings</option>
+        <% for (const l of listings) { %>
+          <option value="<%= l._id %>" <%= filters.listingId === String(l._id) ? 'selected' : '' %>><%= l.title %></option>
+        <% } %>
+      </select>
+    </div>
+    <div class="col-md-3"><button class="btn btn-dark w-100" type="submit">Filter</button></div>
+  </form>
   
   <% if (bookings.length === 0) { %>
     <div class="no-bookings">
       <i class="fa-solid fa-calendar-xmark"></i>
-      <h3>No bookings yet</h3>
-      <p>Your properties haven't received any bookings yet.</p>
-      <a href="/listings" class="btn-explore">View My Properties</a>
+      <h3>No bookings found</h3>
+      <p>No bookings match these filters yet.</p>
+      <a href="/listings/mylistings" class="btn-explore">View My Properties</a>
     </div>
   <% } else { %>
     <div class="host-bookings-list">
       <% for (let booking of bookings) { %>
-        <div class="host-booking-card">
+        <div class="host-booking-card" data-booking-id="<%= booking._id %>">
           <div class="host-booking-property">
-            <img src="<%= booking.listing.image.url %>" alt="<%= booking.listing.title %>">
+            <img src="<%= booking.listing.image && booking.listing.image.url %>" alt="<%= booking.listing.title %>">
             <div class="host-booking-property-info">
               <h4><%= booking.listing.title %></h4>
               <p class="property-location-small">
@@ -70,11 +91,10 @@
           
           <div class="host-booking-guest">
             <div class="guest-avatar-small">
-              <%= booking.guest.username.charAt(0).toUpperCase() %>
+              <%= booking.guest ? booking.guest.username.charAt(0).toUpperCase() : '?' %>
             </div>
             <div>
-              <p class="guest-name"><%= booking.guest.username %></p>
-              <p class="guest-email-small"><%= booking.guest.email %></p>
+              <p class="guest-name"><%= booking.guest ? booking.guest.username : 'Unknown guest' %></p>
             </div>
           </div>
           
@@ -90,7 +110,7 @@
           </div>
           
           <div class="host-booking-earnings">
-            <p class="earnings-label">Booking Value</p>
+            <p class="earnings-label">Booking value</p>
             <p class="earnings-amount"><%= formatPaise(pricingOf(booking).totalPaise) %></p>
           </div>
           
@@ -106,5 +126,13 @@
         </div>
       <% } %>
     </div>
+
+    <% if (totalPages > 1) { %>
+      <nav class="mt-4"><ul class="pagination">
+        <% for (let p = 1; p <= totalPages; p++) { %>
+          <li class="page-item <%= p === page ? 'active' : '' %>"><a class="page-link" href="/bookings/host/bookings?status=<%= filters.status %>&listingId=<%= filters.listingId %>&page=<%= p %>"><%= p %></a></li>
+        <% } %>
+      </ul></nav>
+    <% } %>
   <% } %>
 </div>
