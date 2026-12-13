@@ -100,6 +100,42 @@ novalidate class="needs-validation" enctype="multipart/form-data">
       <option value="Boats" <%= listing.category === "Boats" ? "selected" : "" %>>Boats</option>
     </select>
   </div>
+  <% const lp = listing.pricing || {}; %>
+  <fieldset class="border rounded p-3 mt-3" id="pricingSettings">
+    <legend class="float-none w-auto px-2 fs-6">Pricing settings</legend>
+    <div class="row">
+      <div class="mb-3 col-md-3">
+        <label for="cleaningFee" class="form-label">Cleaning fee (₹)</label>
+        <input id="cleaningFee" name="listing[pricing][cleaningFee]" type="number" step="0.01" min="0" class="form-control"
+          value="<%= Number.isInteger(lp.cleaningFeePaise) ? paiseToRupeesString(lp.cleaningFeePaise) : '' %>" placeholder="10% of nightly" />
+      </div>
+      <div class="mb-3 col-md-3">
+        <label for="weekendMultiplierPercent" class="form-label">Fri/Sat nights (%)</label>
+        <input id="weekendMultiplierPercent" name="listing[pricing][weekendMultiplierPercent]" type="number" min="50" max="300" class="form-control"
+          value="<%= (lp.weekendMultiplierBps || 10000) / 100 %>" />
+      </div>
+      <div class="mb-3 col-md-3">
+        <label for="weeklyDiscountPercent" class="form-label">Weekly discount (%), 7+ nights</label>
+        <input id="weeklyDiscountPercent" name="listing[pricing][weeklyDiscountPercent]" type="number" min="0" max="50" class="form-control"
+          value="<%= (lp.weeklyDiscountBps ?? 1000) / 100 %>" />
+      </div>
+      <div class="mb-3 col-md-3">
+        <label for="monthlyDiscountPercent" class="form-label">Monthly discount (%), 28+ nights</label>
+        <input id="monthlyDiscountPercent" name="listing[pricing][monthlyDiscountPercent]" type="number" min="0" max="70" class="form-control"
+          value="<%= (lp.monthlyDiscountBps ?? 2000) / 100 %>" />
+      </div>
+    </div>
+    <p class="small text-muted mb-2">Seasonal prices apply to nights from the start date up to (not including) the end date. Weekend and seasonal multipliers combine; only the larger length discount applies.</p>
+    <% const rules = lp.seasonalRules || []; %>
+    <% for (let i = 0; i < 5; i++) { const r = rules[i] || {}; %>
+      <div class="row g-2 mb-2">
+        <div class="col-md-4"><input name="listing[pricing][seasonal][<%= i %>][label]" class="form-control" placeholder="Label (e.g. Diwali)" value="<%= r.label || '' %>"></div>
+        <div class="col-md-3"><input name="listing[pricing][seasonal][<%= i %>][start]" type="date" class="form-control" value="<%= r.start || '' %>"></div>
+        <div class="col-md-3"><input name="listing[pricing][seasonal][<%= i %>][end]" type="date" class="form-control" value="<%= r.end || '' %>"></div>
+        <div class="col-md-2"><input name="listing[pricing][seasonal][<%= i %>][multiplierPercent]" type="number" min="50" max="300" class="form-control" placeholder="%" value="<%= r.multiplierBps ? r.multiplierBps / 100 : '' %>"></div>
+      </div>
+    <% } %>
+  </fieldset>
   <button class="btn btn-dark edit-btn mt-3">Edit</button>
 </form>
 </div>

@@ -2,6 +2,7 @@ const Listing = require("../models/listing");
 const geocoder = require("../utils/geocode");
 const ExpressError = require("../utils/ExpressError");
 const { rupeesToPaise } = require("../utils/money");
+const { pricingSettingsFromForm } = require("../utils/pricingSettings");
 const crypto = require("crypto");
 const bookingConfig = require("../config/booking");
 const { todayInTz, addDays } = require("../utils/dates");
@@ -9,8 +10,9 @@ const { timezoneOf } = require("../utils/listingPricing");
 
 // Converts the rupee form fields into the stored shape (integer paise).
 function applyListingForm(listing, form) {
-  const { price, maxGuests, timezone, ...rest } = form;
+  const { price, maxGuests, timezone, pricing: pricingForm, ...rest } = form;
   listing.set(rest);
+  for (const [path, value] of Object.entries(pricingSettingsFromForm(pricingForm))) listing.set(path, value);
   const nightlyPaise = rupeesToPaise(price);
   if (nightlyPaise === null) throw new ExpressError(400, "Invalid price");
   listing.set("pricing.nightlyPaise", nightlyPaise);

@@ -101,6 +101,17 @@ const listingSchema = new Schema({
 
 listingSchema.index({ "pricing.nightlyPaise": 1 });
 
+// Defence in depth: seasonal rules must not overlap ([start, end) ranges).
+listingSchema.pre("validate", function (next) {
+  const rules = (this.pricing && this.pricing.seasonalRules) || [];
+  const sorted = [...rules].sort((a, b) => (a.start < b.start ? -1 : 1));
+  for (let i = 0; i < sorted.length; i++) {
+    if (!(sorted[i].end > sorted[i].start)) return next(new Error("Seasonal rule end must be after start"));
+    if (i > 0 && sorted[i].start < sorted[i - 1].end) return next(new Error("Seasonal rules must not overlap"));
+  }
+  next();
+});
+
 listingSchema.post("findOneAndDelete",async (listings)=>{
   if(listings){
     await Review.deleteMany({_id:{$in:listings.reviews}});

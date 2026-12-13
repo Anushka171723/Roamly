@@ -34,6 +34,27 @@ module.exports.listingSchema = Joi.object({
       .custom((value, helpers) => (isValidTimezone(value) ? value : helpers.error("any.invalid")))
       .messages({ "any.invalid": "Timezone must be a valid IANA name, e.g. Asia/Kolkata" }),
     image: Joi.string().allow("", null),
+    // Host pricing settings (edit form). Percentages are whole numbers.
+    pricing: Joi.object({
+      cleaningFee: Joi.string()
+        .trim()
+        .allow("")
+        .pattern(/^\d{1,6}(\.\d{1,2})?$/)
+        .messages({ "string.pattern.base": "Cleaning fee must be a rupee amount with at most 2 decimals" }),
+      weekendMultiplierPercent: Joi.number().integer().min(50).max(300).allow(""),
+      weeklyDiscountPercent: Joi.number().integer().min(0).max(50).allow(""),
+      monthlyDiscountPercent: Joi.number().integer().min(0).max(70).allow(""),
+      seasonal: Joi.array()
+        .max(5)
+        .items(
+          Joi.object({
+            label: Joi.string().trim().allow("").max(60),
+            start: Joi.string().allow("").pattern(/^\d{4}-\d{2}-\d{2}$/),
+            end: Joi.string().allow("").pattern(/^\d{4}-\d{2}-\d{2}$/),
+            multiplierPercent: Joi.number().integer().min(50).max(300).allow(""),
+          })
+        ),
+    }),
   }).required(),
 });
 
