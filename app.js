@@ -33,6 +33,9 @@ app.engine("ejs", ejsMate);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
+// View helpers
+app.locals.formatPaise = require("./utils/money").formatPaise;
+
 // Session store reuses the mongoose client once server.js (or a test) connects.
 const clientPromise = new Promise((resolve) => {
   mongoose.connection.once("connected", () => resolve(mongoose.connection.getClient()));
