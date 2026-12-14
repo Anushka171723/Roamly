@@ -22,6 +22,14 @@ const userRouter=require("./routes/user.js");
 // Importing this file must not connect to MongoDB or listen on a port.
 // server.js owns the connection and app.listen(); see start() there.
 
+// Razorpay webhook: needs the RAW body for HMAC verification, so it is mounted
+// before the JSON/urlencoded parsers, sessions and CSRF (signature-authenticated).
+app.post(
+  "/webhooks/razorpay",
+  express.raw({ type: "application/json", limit: "1mb" }),
+  require("./utils/wrapAsync")(require("./controller/payments").webhook)
+);
+
 // Middleware
 app.use(methodOverride("_method"));
 app.use(express.urlencoded({ extended: true }));

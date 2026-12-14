@@ -84,4 +84,34 @@ async function refundCancelledBooking(booking) {
   }
 }
 
-module.exports = { simulatedCheckout, confirmPaidBooking, refundLatePayment, refundCancelledBooking };
+/**
+ * Server-verified provider payment -> mark succeeded (once) and confirm the hold.
+ * Called from both the signature-verify endpoint and the webhook; idempotent.
+ * A browser "success" never reaches here without a verified signature or webhook.
+ */
+async function confirmFromProviderPayment(payment, providerPaymentId) {
+  const updated = await Payment.findOneAndUpdate(
+    { _id: payment._id, status: { $in: ["created", "failed"] } },
+    { $set: { status: "succeeded", providerPaymentId } },
+    { new: true }
+  ).catch((err) => {
+    if (err.code === 11000) return null; // another payment for this booking already succeeded
+    throw err;
+  });
+  const current = updated || (await Payment.findById(payment._id));
+  if (!updated) {
+    // Already processed (duplicate verify/webhook): report the booking's state.
+    return { booking: await Booking.findById(current.booking), already: true, payment: current };
+  }
+  const booking = await Booking.findById(updated.booking);
+  try {
+    return await confirmPaidBooking(booking, updated);
+  } catch (err) {
+    if (err.code === "HOLD_EXPIRED" || err.code === "INVALID_STATE") {
+      return { booking: await Booking.findById(booking._id), already: false, payment: await Payment.findById(updated._id), lateRefund: true };
+    }
+    throw err;
+  }
+}
+
+module.exports = { simulatedCheckout, confirmPaidBooking, refundLatePayment, refundCancelledBooking, confirmFromProviderPayment };

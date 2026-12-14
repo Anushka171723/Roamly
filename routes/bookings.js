@@ -19,6 +19,11 @@ router.get("/:id", ...party, wrapAsync(bookingController.getBookingDetails));
 // Checkout (guest only) replaces the interim confirm step from phase 3.
 router.get("/:id/checkout", ...party, requireGuest, wrapAsync(bookingController.renderCheckout));
 router.post("/:id/checkout", ...party, requireGuest, wrapAsync(bookingController.checkout));
+
+// Razorpay test mode (active only when PAYMENTS_PROVIDER=razorpay and keys are set)
+const paymentsController = require("../controller/payments");
+router.post("/:id/razorpay/order", ...party, requireGuest, wrapAsync(paymentsController.createOrder));
+router.post("/:id/razorpay/verify", ...party, requireGuest, wrapAsync(paymentsController.verify));
 router.get("/:id/cancel", ...party, wrapAsync(bookingController.renderCancel));
 router.post("/:id/cancel", ...party, validateCancel, wrapAsync(bookingController.cancelBooking));
 

@@ -1,0 +1,10 @@
+<p class="small text-muted">Razorpay <strong>test mode</strong>: use Razorpay test cards; no real money moves.</p>
+<button type="button" class="btn btn-dark" id="rzpPay"
+  data-order-url="/bookings/<%= booking._id %>/razorpay/order"
+  data-verify-url="/bookings/<%= booking._id %>/razorpay/verify"
+  data-booking-url="/bookings/<%= booking._id %>">
+  Pay <%= formatPaise(pricingOf(booking).totalPaise) %> with Razorpay
+</button>
+<p class="small text-danger mt-2" id="rzpError" role="alert"></p>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="/js/razorpay-checkout.js"></script>
