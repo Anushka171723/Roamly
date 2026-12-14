@@ -1,8 +1,9 @@
 <%- layout("/layout/boilerplate") %>
 
 <script>
-  const mapToken = "<%= process.env.MAP_TOKEN %>";
-  const listing= <%- JSON.stringify(listing)%>;
+  // Only what the map needs, escaped for an inline script (stored-XSS safe).
+  const mapToken = <%- safeJson(process.env.MAP_TOKEN || "") %>;
+  const listing = <%- safeJson({ title: listing.title, location: listing.location, country: listing.country, geometry: listing.geometry }) %>;
 </script>
 
 <%

@@ -35,6 +35,7 @@ app.set("views", path.join(__dirname, "views"));
 
 // View helpers
 app.locals.formatPaise = require("./utils/money").formatPaise;
+app.locals.safeJson = require("./utils/safeJson");
 app.locals.paiseToRupeesString = require("./utils/money").paiseToRupeesString;
 app.locals.nightlyPaiseOf = require("./utils/listingPricing").nightlyPaiseOf;
 Object.assign(app.locals, require("./utils/bookingView"));

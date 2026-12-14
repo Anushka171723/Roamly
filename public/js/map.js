@@ -1,4 +1,4 @@
-mapboxgl.accessToken = mapToken;   
+mapboxgl.accessToken = mapToken;
 const map = new mapboxgl.Map({
   container: 'map', // container ID
   style: 'mapbox://styles/mapbox/streets-v12', // style URL
@@ -6,22 +6,29 @@ const map = new mapboxgl.Map({
   zoom: 12 // zoom in to show nearby roads and neighborhoods
 });
 
-console.log(listing.geometry.coordinates);
+// Build the popup with text nodes so listing data can never inject HTML.
+function popupContent() {
+  const root = document.createElement('div');
+  root.className = 'map-popup-content';
+  const title = document.createElement('h5');
+  title.className = 'map-popup-title';
+  title.textContent = listing.title;
+  const where = document.createElement('p');
+  where.className = 'map-popup-location';
+  where.textContent = `${listing.location}, ${listing.country}`;
+  const info = document.createElement('p');
+  info.className = 'map-popup-info';
+  info.textContent = 'Exact location revealed after booking.';
+  root.append(title, where, info);
+  return root;
+}
 
-// Create popup with location and category
-const popup = new mapboxgl.Popup({ 
-  offset: 25, 
+const popup = new mapboxgl.Popup({
+  offset: 25,
   className: 'map-popup-custom',
   closeButton: true,
   closeOnClick: false
-})
-.setHTML(`
-  <div class="map-popup-content">
-    <h5 class="map-popup-title">${listing.title}</h5>
-    <p class="map-popup-location">${listing.location}, ${listing.country}</p>
-    <p class="map-popup-info">Exact location revealed after booking.</p>
-  </div>
-`);
+}).setDOMContent(popupContent());
 
 // Create marker and add to map
 const marker = new mapboxgl.Marker({color: "#fe424d"})
