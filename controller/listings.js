@@ -194,12 +194,13 @@ module.exports.showListing = async (req, res) => {
   const { id } = req.params;
   const Booking = require("../models/booking");
 
+  // Populate usernames only: emails of hosts and reviewers never reach the page.
   const listing = await Listing.findById(id)
     .populate({
       path: "reviews",
-      populate: { path: "author" },
+      populate: { path: "author", select: "username" },
     })
-    .populate("owner");
+    .populate("owner", "username");
 
   if (!listing) {
     req.flash("error", "Listing does not exist!");
