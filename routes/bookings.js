@@ -16,7 +16,9 @@ router.get("/host/bookings", isLoggedIn, wrapAsync(bookingController.getHostBook
 
 // Booking-specific routes: only the guest or the host of that booking
 router.get("/:id", ...party, wrapAsync(bookingController.getBookingDetails));
-router.post("/:id/confirm", ...party, requireGuest, wrapAsync(bookingController.confirmBooking));
+// Checkout (guest only) replaces the interim confirm step from phase 3.
+router.get("/:id/checkout", ...party, requireGuest, wrapAsync(bookingController.renderCheckout));
+router.post("/:id/checkout", ...party, requireGuest, wrapAsync(bookingController.checkout));
 router.get("/:id/cancel", ...party, wrapAsync(bookingController.renderCancel));
 router.post("/:id/cancel", ...party, validateCancel, wrapAsync(bookingController.cancelBooking));
 

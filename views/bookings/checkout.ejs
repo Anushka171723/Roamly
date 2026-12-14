@@ -1,0 +1,51 @@
+<% layout("/layout/boilerplate") %>
+<div class="row mt-4">
+  <div class="col-md-8 offset-md-2">
+    <h3 class="mb-3">Checkout</h3>
+    <p>
+      <strong><%= booking.listing.title %></strong><br>
+      <%= formatDate(booking.checkIn) %> → <%= formatDate(booking.checkOut) %> · <%= nightsOf(booking) %> nights · <%= booking.guests %> guests
+    </p>
+    <div class="alert alert-info" data-hold-expires="<%= booking.holdExpiresAt.toISOString() %>">
+      <i class="fa-solid fa-clock"></i>
+      Your dates are held until <strong id="holdUntil"><%= booking.holdExpiresAt.toLocaleTimeString('en-IN', { timeZone: booking.listingTimezone || 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) %></strong>
+      (<span id="holdRemaining"><%= Math.max(0, Math.ceil(remainingSeconds / 60)) %> min</span> left).
+    </div>
+
+    <div class="card mb-3"><div class="card-body">
+      <h5 class="card-title">Price breakdown</h5>
+      <%- include("_price.ejs", { p: pricingOf(booking) }) %>
+    </div></div>
+
+    <% if (provider === 'razorpay') { %>
+      <%- include("_razorpay.ejs") %>
+    <% } else { %>
+      <p class="small text-muted">Payments are simulated in this environment: no money moves.</p>
+      <form method="POST" action="/bookings/<%= booking._id %>/checkout" class="d-inline">
+        <input type="hidden" name="outcome" value="success">
+        <button type="submit" class="btn btn-dark" data-action="pay">Pay <%= formatPaise(pricingOf(booking).totalPaise) %> (simulated)</button>
+      </form>
+      <% if (allowSimulatedFailure) { %>
+        <form method="POST" action="/bookings/<%= booking._id %>/checkout" class="d-inline ms-2">
+          <input type="hidden" name="outcome" value="fail">
+          <button type="submit" class="btn btn-outline-secondary" data-action="pay-fail">Simulate a failed payment</button>
+        </form>
+      <% } %>
+    <% } %>
+    <a href="/bookings/<%= booking._id %>" class="btn btn-link">Back to booking</a>
+  </div>
+</div>
+<script>
+  (() => {
+    const box = document.querySelector("[data-hold-expires]");
+    const out = document.getElementById("holdRemaining");
+    if (!box || !out) return;
+    const until = new Date(box.dataset.holdExpires).getTime();
+    const tick = () => {
+      const s = Math.max(0, Math.round((until - Date.now()) / 1000));
+      out.textContent = s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "expired";
+    };
+    tick();
+    setInterval(tick, 1000);
+  })();
+</script>
