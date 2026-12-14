@@ -6,9 +6,12 @@ const passport=require("passport");
 const {saveRedirectUrl}=require("../middleware.js");
 const userController=require("../controller/users.js");
 
-// Real-time validation endpoints
-router.post("/check-email", wrapAsync(userController.checkEmail));
-router.post("/check-username", wrapAsync(userController.checkUsername));
+// Real-time validation endpoints (rate-limited; see the decision in controller/users.js)
+const rateLimit = require("../utils/rateLimit");
+const checkLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 30 });
+router.checkLimiter = checkLimiter;
+router.post("/check-email", checkLimiter, wrapAsync(userController.checkEmail));
+router.post("/check-username", checkLimiter, wrapAsync(userController.checkUsername));
 
 router
 .route("/signup")
@@ -27,6 +30,7 @@ router
 );
 
 
-router.get("/logout",userController.logout);
+// POST only (CSRF-protected): a link or image can no longer log users out.
+router.post("/logout",userController.logout);
 
 module.exports = router;

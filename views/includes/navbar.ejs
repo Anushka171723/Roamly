@@ -59,13 +59,13 @@
             <a class="nav-link" href="/bookings/host/bookings">Property Bookings</a>
             <a class="nav-link" href="/bookings">My Trips</a>
             <a class="nav-link" href="/wishlist">Wishlist</a>
-            <a class="nav-link" href="/users/logout"><b>Logout</b></a>
+            <%- include("logout.ejs") %>
           <% } else { %>
             <!-- Guest Navigation -->
             <a class="nav-link" href="/listings/new">Become a Host</a>
             <a class="nav-link" href="/bookings">My Trips</a>
             <a class="nav-link" href="/wishlist">Wishlist</a>
-            <a class="nav-link" href="/users/logout"><b>Logout</b></a>
+            <%- include("logout.ejs") %>
           <% } %>
         <% } %>
       </div>
