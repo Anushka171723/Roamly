@@ -27,25 +27,23 @@ function validatePassword(password) {
 }
 
 // Check if email exists (for real-time validation)
+// Decision (task S.6): these live checks are kept for signup UX. They reveal
+// whether an email/username exists, but so does the signup form itself, so the
+// residual risk is accepted. Mitigations: strings only (no query operators),
+// per-IP rate limit (routes/user.js), and CSRF token required.
 module.exports.checkEmail = async (req, res) => {
-    try {
-        const { email } = req.body;
-        const existingUser = await User.findOne({ email: email.toLowerCase() });
-        res.json({ exists: !!existingUser });
-    } catch (error) {
-        res.json({ exists: false });
-    }
+    const { email } = req.body || {};
+    if (typeof email !== "string" || email.length > 254) return res.status(400).json({ error: "email must be a string" });
+    const existingUser = await User.exists({ email: email.toLowerCase() });
+    res.json({ exists: !!existingUser });
 };
 
 // Check if username exists (for real-time validation)
 module.exports.checkUsername = async (req, res) => {
-    try {
-        const { username } = req.body;
-        const existingUser = await User.findOne({ username: username });
-        res.json({ exists: !!existingUser });
-    } catch (error) {
-        res.json({ exists: false });
-    }
+    const { username } = req.body || {};
+    if (typeof username !== "string" || username.length > 20) return res.status(400).json({ error: "username must be a string" });
+    const existingUser = await User.exists({ username });
+    res.json({ exists: !!existingUser });
 };
 
 module.exports.renderSignupForm=(req,res)=>{
@@ -56,7 +54,10 @@ module.exports.signup=async (req, res, next) => {
     try {
         let { username, email, password, confirmPassword } = req.body;
         
-        console.log("Signup attempt:", { username, email, hasPassword: !!password, hasConfirmPassword: !!confirmPassword });
+        if (typeof username !== "string" || typeof email !== "string" || typeof password !== "string") {
+            req.flash("error", "Please fill in all fields.");
+            return res.redirect("/signup");
+        }
         
         // Check if passwords match
         if (password !== confirmPassword) {
@@ -76,7 +77,6 @@ module.exports.signup=async (req, res, next) => {
         // Check if email already exists
         const existingEmail = await User.findOne({ email: email.toLowerCase() });
         if (existingEmail) {
-            console.log("Error: Email already exists:", email);
             req.flash("error", "An account with this email already exists. Please use a different email or log in.");
             return res.redirect("/signup");
         }
