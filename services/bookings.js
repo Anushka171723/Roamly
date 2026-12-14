@@ -318,6 +318,8 @@ async function cancelBooking(bookingId, { userId, role, reason }) {
   });
   if (!cancelled) throw httpError(409, "This booking changed while you were cancelling. Please reload.", "CONFLICT");
   await releaseNights(cancelled._id);
+  // Move money back on the original payment (simulated or Razorpay), if there was one.
+  await require("./checkout").refundCancelledBooking(cancelled);
   return Booking.findById(cancelled._id);
 }
 

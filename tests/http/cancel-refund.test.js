@@ -67,6 +67,26 @@ test("cancelling a hold stores a refund of 0", async () => {
   assert.strictEqual(r.refund.totalPaise, 0);
 });
 
+test("cancelling a paid booking refunds the snapshot refund on its payment (simulated)", async () => {
+  const host = await createUser();
+  const listing = await createListing(host);
+  const guest = await createUser();
+  const Payment = require("../../models/payment");
+  const { booking } = await svc.createHold({ guestId: guest._id, listingId: listing._id, checkIn: "2026-12-18", checkOut: "2026-12-20", guests: 1 });
+  const agent = await loginAgent(app, guest);
+  await agent.post(`/bookings/${booking._id}/checkout`).type("form").send({ outcome: "success" });
+  const paid = await Booking.findById(booking._id);
+  assert.strictEqual(paid.status, "confirmed");
+
+  await agent.post(`/bookings/${booking._id}/cancel`).type("form").send({}); // 5 days before: 50% nightly
+  const after = await Booking.findById(booking._id);
+  const payment = await Payment.findById(after.payment);
+  assert.ok(after.refund.totalPaise > 0);
+  assert.strictEqual(payment.refundedPaise(), after.refund.totalPaise);
+  assert.strictEqual(payment.status, "partially_refunded");
+  assert.strictEqual(payment.refunds[0].amountPaise, after.refund.totalPaise);
+});
+
 test("the policy snapshot on the booking is used, not the current config", async () => {
   const strict = { name: "strict_v0", tiers: [{ minDaysBefore: 30, nightlyBps: 10000, cleaningBps: 10000 }, { minDaysBefore: 0, nightlyBps: 0, cleaningBps: 0 }], serviceFeeRefundable: false };
   const { guest, booking } = await setup("2026-12-20", "2026-12-22", { cancellationPolicy: strict });
