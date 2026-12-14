@@ -193,6 +193,9 @@ module.exports.myListings = async (req, res) => {
 module.exports.showListing = async (req, res) => {
   const { id } = req.params;
   const Booking = require("../models/booking");
+  if (!require("../utils/objectId").isValidObjectId(id)) {
+    throw new ExpressError(404, "Listing not found.");
+  }
 
   // Populate usernames only: emails of hosts and reviewers never reach the page.
   const listing = await Listing.findById(id)
@@ -313,7 +316,7 @@ module.exports.renderEditForm = async (req, res) => {
     return res.redirect("/listings");
   }
 
-  let originalImageUrl = listing.image.url.replace("/upload", "/upload/w_250");
+  let originalImageUrl = ((listing.image && listing.image.url) || "").replace("/upload", "/upload/w_250");
 
   res.render("listings/edit.ejs", { listing, originalImageUrl });
 };

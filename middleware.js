@@ -23,7 +23,9 @@ module.exports.saveRedirectUrl = (req, res, next) => {
 module.exports.isOwner = async (req, res, next) => {
     const { id } = req.params;
 
+    if (!isValidObjectId(id)) throw httpError(404, "Listing not found.", "NOT_FOUND");
     let listing = await Listing.findById(id);
+    if (!listing) throw httpError(404, "Listing not found.", "NOT_FOUND");
 
     if (!listing.owner.equals(req.user._id)) {
       req.flash("error", "You are not owner of this listing!");
