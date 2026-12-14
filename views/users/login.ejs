@@ -6,6 +6,7 @@
     <h1 class="text-center mb-4">Log in to Roamly</h1>
 
     <form action="/users/login" method="POST" id="loginForm" novalidate class="needs-validation">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       
       <!-- Username -->
       <div class="mb-3">

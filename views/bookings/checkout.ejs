@@ -23,11 +23,13 @@
       <p class="small text-muted">Payments are simulated in this environment: no money moves.</p>
       <form method="POST" action="/bookings/<%= booking._id %>/checkout" class="d-inline">
         <input type="hidden" name="outcome" value="success">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button type="submit" class="btn btn-dark" data-action="pay">Pay <%= formatPaise(pricingOf(booking).totalPaise) %> (simulated)</button>
       </form>
       <% if (allowSimulatedFailure) { %>
         <form method="POST" action="/bookings/<%= booking._id %>/checkout" class="d-inline ms-2">
           <input type="hidden" name="outcome" value="fail">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <button type="submit" class="btn btn-outline-secondary" data-action="pay-fail">Simulate a failed payment</button>
         </form>
       <% } %>

@@ -6,6 +6,7 @@
     <h1 class="text-center mb-4">Create your Roamly Account</h1>
 
     <form action="/users/signup" method="POST" id="signupForm" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       
       <!-- Username -->
       <div class="mb-2">
@@ -193,6 +194,7 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
           },
           body: JSON.stringify({ email })
         });
@@ -215,6 +217,7 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
           },
           body: JSON.stringify({ username })
         });

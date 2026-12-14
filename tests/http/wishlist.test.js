@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const request = require("supertest");
 const db = require("../helpers/db");
 const { createUser, createListing } = require("../helpers/factories");
-const { loginAgent } = require("../helpers/auth");
+const { loginAgent, anonAgent } = require("../helpers/auth");
 const Wishlist = require("../../models/wishlist");
 
 const app = db.app;
@@ -34,7 +34,8 @@ test("add is idempotent (including concurrent adds), remove works, lists are pri
 test("wishlist routes require login; unknown listings are 404", async () => {
   const host = await createUser();
   const listing = await createListing(host);
-  for (const res of [await request(app).get("/wishlist"), await request(app).post(`/wishlist/${listing._id}`)]) {
+  const anon = await anonAgent(app);
+  for (const res of [await request(app).get("/wishlist"), await anon.post(`/wishlist/${listing._id}`)]) {
     assert.strictEqual(res.status, 302);
     assert.strictEqual(res.headers.location, "/login");
   }

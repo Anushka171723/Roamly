@@ -61,11 +61,15 @@ const sessionOptions = {
   resave: false,
   saveUninitialized: true,
   cookie: {
-    expires: Date.now() + 7 * 24 * 60 * 60 * 1000,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     httpOnly: true,
+    sameSite: "lax", // not sent on cross-site POSTs (defence in depth with CSRF tokens)
+    secure: process.env.NODE_ENV === "production", // HTTPS only in production
   },
 };
+
+// Behind a TLS-terminating proxy in production, so secure cookies work.
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
 app.use(session(sessionOptions));
 app.use(flash());
@@ -86,16 +90,22 @@ app.use((req, res, next) => {
   next();
 });
 
+// CSRF: every unsafe request needs the per-session token (see utils/csrf.js).
+app.use(require("./utils/csrf").csrfProtection);
+
 // Host detection middleware
 app.use(async (req, res, next) => {
-  if (req.user) {
-    const Listing = require("./models/listing");
-    const userListings = await Listing.countDocuments({ owner: req.user._id });
-    res.locals.isHost = userListings > 0;
-  } else {
-    res.locals.isHost = false;
+  try {
+    if (req.user) {
+      const Listing = require("./models/listing");
+      res.locals.isHost = Boolean(await Listing.exists({ owner: req.user._id }));
+    } else {
+      res.locals.isHost = false;
+    }
+    next();
+  } catch (err) {
+    next(err); // never leave the request hanging
   }
-  next();
 });
 
 // Routes
@@ -109,7 +119,6 @@ app.use("/users", userRouter);
 // Add these redirects here
 app.get("/login", (req, res) => res.redirect("/users/login"));
 app.get("/signup", (req, res) => res.redirect("/users/signup"));
-app.get("/logout", (req, res) => res.redirect("/users/logout"));
 
 app.use("/listings", listingRouter);
 app.use("/listings/:id/reviews", reviewsRouter);
@@ -132,6 +141,9 @@ app.use((err, req, res, next) => {
   if (res.locals.isHost === undefined) res.locals.isHost = false;
   if (!res.locals.success) res.locals.success = [];
   if (!res.locals.error) res.locals.error = [];
+  if (res.locals.csrfToken === undefined) {
+    res.locals.csrfToken = req.session ? require("./utils/csrf").tokenFor(req) : "";
+  }
   res.status(statusCode);
   if (req.accepts(["html", "json"]) === "json") {
     return res.json({ error: message, code: err.code });

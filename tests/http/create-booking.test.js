@@ -4,7 +4,7 @@ const request = require("supertest");
 const db = require("../helpers/db");
 const clock = require("../../utils/clock");
 const { createUser, createListing } = require("../helpers/factories");
-const { loginAgent } = require("../helpers/auth");
+const { loginAgent, anonAgent } = require("../helpers/auth");
 const { assertNightInvariants } = require("../helpers/invariants");
 const Booking = require("../../models/booking");
 const BookingNight = require("../../models/bookingNight");
@@ -82,7 +82,8 @@ test("HTTP: validation and authorization", async () => {
     assert.strictEqual(res.status, 400, `expected 400 for ${JSON.stringify(extra)}, got ${res.status}`);
   }
 
-  const anon = await request(app).post("/bookings").type("form").send(form(listing));
+  // anonymous visitor with a valid CSRF token is sent to login
+  const anon = await (await anonAgent(app)).post("/bookings").type("form").send(form(listing));
   assert.strictEqual(anon.status, 302);
   assert.strictEqual(anon.headers.location, "/login");
   assert.strictEqual(await Booking.countDocuments(), 0);

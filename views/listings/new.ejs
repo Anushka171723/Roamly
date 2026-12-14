@@ -6,7 +6,8 @@
 
       <h3 class="mb-4">Create a New Listing</h3>
 
-      <form method="POST" action="/listings" novalidate class="needs-validation" enctype="multipart/form-data">
+      <!-- multipart bodies are parsed after the CSRF check, so the token travels in the query -->
+      <form method="POST" action="/listings?_csrf=<%= csrfToken %>" novalidate class="needs-validation" enctype="multipart/form-data">
 
         <div class="mb-3">
           <label for="title" class="form-label">Title</label>

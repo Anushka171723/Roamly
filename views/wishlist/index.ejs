@@ -19,6 +19,7 @@
           </a>
           <form method="POST" action="/wishlist/<%= listing._id %>?_method=DELETE" class="p-3 pt-0">
             <input type="hidden" name="returnTo" value="/wishlist">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fa-solid fa-heart-crack"></i> Remove</button>
           </form>
         </div>

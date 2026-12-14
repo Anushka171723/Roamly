@@ -5,7 +5,7 @@
 
 <h3>Edit your Listing</h3>
 <form method="POST" 
-action="/listings/<%= listing._id %>?_method=PUT"
+action="/listings/<%= listing._id %>?_method=PUT&_csrf=<%= csrfToken %>"
 novalidate class="needs-validation" enctype="multipart/form-data">
   <div class="mb-3">
     <label for="title" class="form-label">Title</label>

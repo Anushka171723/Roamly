@@ -32,6 +32,7 @@
         Policy (<%= (booking.cancellationPolicy && booking.cancellationPolicy.name) || 'standard' %>): 7+ days before check-in refunds 100% of nightly and cleaning; 3–6 days refunds 50% of nightly plus cleaning; under 3 days refunds cleaning only. The service fee is non-refundable; taxes are refunded in proportion.
       </p>
       <form method="POST" action="/bookings/<%= booking._id %>/cancel">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <div class="mb-3">
           <label for="reason" class="form-label">Reason (optional)</label>
           <textarea id="reason" name="reason" maxlength="500" class="form-control"></textarea>
