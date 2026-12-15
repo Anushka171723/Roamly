@@ -26,12 +26,14 @@ function countryOf(feature) {
   return { code: null, name: null };
 }
 
-// Up to 5 candidates for a free-text query: [{ geometry, countryCode, countryName, placeName }].
-module.exports.search = async function search(query) {
+// Up to 5 candidates for a free-text query, best first:
+// [{ geometry, countryCode, countryName, placeName, relevance }].
+// `countries` (ISO codes) limits the search to those countries.
+module.exports.search = async function search(query, { countries } = {}) {
   if (!geocodingClient) {
     throw new Error("MAP_TOKEN is missing or invalid in environment variables.");
   }
-  const response = await geocodingClient.forwardGeocode({ query, limit: 5 }).send();
+  const response = await geocodingClient.forwardGeocode({ query, limit: 5, ...(countries && countries.length ? { countries } : {}) }).send();
   return response.body.features.map((feature) => {
     const country = countryOf(feature);
     return {
@@ -39,6 +41,7 @@ module.exports.search = async function search(query) {
       countryCode: country.code,
       countryName: country.name,
       placeName: feature.place_name || feature.text || query,
+      relevance: typeof feature.relevance === "number" ? feature.relevance : null,
     };
   });
 };

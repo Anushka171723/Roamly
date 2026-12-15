@@ -28,13 +28,15 @@ require.cache[cloudConfigPath] = {
 // answer with setSearch(fn) / resetSearch().
 const geocoder = require("../../utils/geocode");
 const geocodeCalls = [];
+// Default: the query itself is the place name, relevance 1, country unknown.
 const defaultSearch = async (query) => [
-  { geometry: { type: "Point", coordinates: [73.8, 15.5] }, countryCode: null, countryName: null, placeName: query },
+  { geometry: { type: "Point", coordinates: [73.8, 15.5] }, countryCode: null, countryName: null, placeName: query, relevance: 1 },
 ];
 let currentSearch = defaultSearch;
-geocoder.search = async (query) => {
+// Each call is recorded as the query string; fn receives (query, { countries }).
+geocoder.search = async (query, opts = {}) => {
   geocodeCalls.push(query);
-  return currentSearch(query);
+  return currentSearch(query, opts);
 };
 
 module.exports = {
