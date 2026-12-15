@@ -91,7 +91,13 @@
       <!-- Map -->
       <div class="show-map-section">
         <h4>Where you'll be</h4>
-        <div id="map" class="show-map"></div>
+        <% if (hasRealLocation(listing.geometry)) { %>
+          <div id="map" class="show-map"></div>
+        <% } else { %>
+          <div class="show-map d-flex align-items-center justify-content-center bg-light text-muted" id="mapUnavailable" role="note">
+            Location map unavailable
+          </div>
+        <% } %>
       </div>
 
       <!-- Reviews Section (After Map) -->
@@ -338,6 +344,8 @@
   </div>
 </div>
 
+<% if (hasRealLocation(listing.geometry)) { %>
 <script src="/js/map.js"></script>
+<% } %>
 
 <script src="/js/booking.js"></script>

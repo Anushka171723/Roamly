@@ -1,12 +1,13 @@
 const Joi = require("joi");
-const { isValidTimezone } = require("./utils/dates");
+const { NAMES: COUNTRY_NAMES } = require("./config/countries");
+const { TIMEZONES } = require("./config/timezones");
 
 module.exports.listingSchema = Joi.object({
   listing: Joi.object({
     title: Joi.string().required(),
     description: Joi.string().required(),
     location: Joi.string().required(),
-    country: Joi.string().required(),
+    country: Joi.string().valid(...COUNTRY_NAMES).required().messages({ "any.only": "Please choose a country from the list." }),
     category: Joi.string()
       .valid(
         "Trending",
@@ -29,10 +30,7 @@ module.exports.listingSchema = Joi.object({
       .required()
       .messages({ "string.pattern.base": "Price must be a rupee amount with at most 2 decimals (max 999999.99)" }),
     maxGuests: Joi.number().integer().min(1).max(16),
-    timezone: Joi.string()
-      .trim()
-      .custom((value, helpers) => (isValidTimezone(value) ? value : helpers.error("any.invalid")))
-      .messages({ "any.invalid": "Timezone must be a valid IANA name, e.g. Asia/Kolkata" }),
+    timezone: Joi.string().valid(...TIMEZONES).messages({ "any.only": "Please choose a timezone from the list." }),
     image: Joi.string().allow("", null),
     // Host pricing settings (edit form). Percentages are whole numbers.
     pricing: Joi.object({

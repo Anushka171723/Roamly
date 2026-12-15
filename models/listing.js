@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 const Review=require("./review.js");
 require("./wishlist.js"); // registered for the delete cascade below
-const { isValidTimezone } = require("../utils/dates");
+const { isAllowedTimezone } = require("../config/timezones");
 const config = require("../config/booking");
 
 const intPaise = {
@@ -53,7 +53,7 @@ const listingSchema = new Schema({
   timezone: {
     type: String,
     default: config.DEFAULT_TIMEZONE,
-    validate: { validator: isValidTimezone, message: "Invalid timezone" },
+    validate: { validator: isAllowedTimezone, message: "Invalid timezone" },
   },
   maxGuests: { type: Number, min: 1, max: 16, default: config.DEFAULT_MAX_GUESTS },
   location:String,

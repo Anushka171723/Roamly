@@ -44,6 +44,10 @@ app.set("views", path.join(__dirname, "views"));
 // View helpers
 app.locals.formatPaise = require("./utils/money").formatPaise;
 app.locals.safeJson = require("./utils/safeJson");
+app.locals.COUNTRY_NAMES = require("./config/countries").NAMES;
+app.locals.TIMEZONES = require("./config/timezones").TIMEZONES;
+app.locals.hasRealLocation = require("./utils/geo").hasRealLocation;
+app.locals.timezoneOf = require("./utils/listingPricing").timezoneOf;
 app.locals.paiseToRupeesString = require("./utils/money").paiseToRupeesString;
 app.locals.nightlyPaiseOf = require("./utils/listingPricing").nightlyPaiseOf;
 Object.assign(app.locals, require("./utils/bookingView"));

@@ -1,4 +1,5 @@
 <% layout("/layout/boilerplate") %>
+<% const v = Object.assign({ timezone: "Asia/Kolkata", maxGuests: "8" }, values || {}); %>
 
 <div class="container mt-5">
   <div class="row">
@@ -13,6 +14,7 @@
           <label for="title" class="form-label">Title</label>
           <input 
             name="listing[title]" 
+            value="<%= v.title || '' %>"
             placeholder="Add a catchy title" 
             type="text" 
             class="form-control" 
@@ -27,7 +29,7 @@
             name="listing[description]"
             placeholder="Enter description"
             class="form-control"
-          ></textarea>
+          ><%= v.description || '' %></textarea>
         </div>
 
 
@@ -46,6 +48,7 @@
             <label class="form-label">Price per night (₹)</label>
             <input
               name="listing[price]"
+              value="<%= v.price || '' %>"
               placeholder="1200"
               type="number"
               step="0.01"
@@ -55,13 +58,13 @@
           </div>
 
           <div class="mb-3 col-md-8">
-            <label class="form-label">Country</label>
-            <input
-              name="listing[country]"
-              placeholder="India"
-              type="text"
-              class="form-control"
-            />
+            <label class="form-label" for="country">Country</label>
+            <select id="country" name="listing[country]" class="form-select" required>
+              <option value="" <%= !COUNTRY_NAMES.includes(v.country) ? "selected" : "" %> disabled>Select a country</option>
+              <% COUNTRY_NAMES.forEach((c) => { %>
+                <option value="<%= c %>" <%= v.country === c ? "selected" : "" %>><%= c %></option>
+              <% }) %>
+            </select>
           </div>
         </div>
 
@@ -69,7 +72,8 @@
           <label class="form-label">Location</label>
           <input
             name="listing[location]"
-            placeholder="Mumbai, Maharashtra"
+            value="<%= v.location || '' %>"
+            placeholder="Mumbai"
             type="text"
             class="form-control"
           />
@@ -78,11 +82,15 @@
         <div class="row">
           <div class="mb-3 col-md-4">
             <label class="form-label">Max guests</label>
-            <input name="listing[maxGuests]" value="8" type="number" min="1" max="16" class="form-control" />
+            <input name="listing[maxGuests]" value="<%= v.maxGuests %>" type="number" min="1" max="16" class="form-control" />
           </div>
           <div class="mb-3 col-md-8">
-            <label class="form-label">Timezone</label>
-            <input name="listing[timezone]" value="Asia/Kolkata" type="text" class="form-control" />
+            <label class="form-label" for="timezone">Timezone</label>
+            <select id="timezone" name="listing[timezone]" class="form-select" required>
+              <% TIMEZONES.forEach((tz) => { %>
+                <option value="<%= tz %>" <%= v.timezone === tz ? "selected" : "" %>><%= tz.replace(/_/g, " ") %></option>
+              <% }) %>
+            </select>
           </div>
         </div>
 

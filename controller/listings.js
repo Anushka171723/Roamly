@@ -1,5 +1,7 @@
 const Listing = require("../models/listing");
-const geocoder = require("../utils/geocode");
+const { resolveLocation } = require("../services/locationResolver");
+const { hasRealLocation } = require("../utils/geo");
+const { cloudinary } = require("../cloudConfig");
 const ExpressError = require("../utils/ExpressError");
 const { rupeesToPaise } = require("../utils/money");
 const { pricingSettingsFromForm } = require("../utils/pricingSettings");
@@ -167,8 +169,21 @@ module.exports.index = async (req, res) => {
 };
 
 module.exports.renderNewForm = (req, res) => {
-  res.render("listings/new.ejs");
+  res.render("listings/new.ejs", { values: {} });
 };
+
+// Re-renders a listing form with the host's input and a clear message (HTTP 422).
+// The image was already uploaded by multer, so it is removed again (best effort).
+async function rejectForm(res, view, file, err, locals) {
+  if (file && file.filename && cloudinary && cloudinary.uploader) {
+    try {
+      await cloudinary.uploader.destroy(file.filename);
+    } catch (e) {
+      console.error("Could not remove the rejected upload:", e.message);
+    }
+  }
+  return res.status(422).render(view, { ...locals, error: [err.message] });
+}
 
 // My Listings (for hosts)
 module.exports.myListings = async (req, res) => {
@@ -288,7 +303,13 @@ module.exports.quote = async (req, res) => {
 module.exports.createListings = async (req, res) => {
 
   if (!req.file) throw new ExpressError(400, "Please upload an image for the listing");
-  const geometry = await geocoder.geocode(req.body.listing.location);
+  let geometry;
+  try {
+    geometry = await resolveLocation(req.body.listing);
+  } catch (err) {
+    if (err.statusCode !== 422) throw err;
+    return rejectForm(res, "listings/new.ejs", req.file, err, { values: req.body.listing });
+  }
 
   let url = req.file.path;
   let filename = req.file.filename;
@@ -318,7 +339,7 @@ module.exports.renderEditForm = async (req, res) => {
 
   let originalImageUrl = ((listing.image && listing.image.url) || "").replace("/upload", "/upload/w_250");
 
-  res.render("listings/edit.ejs", { listing, originalImageUrl });
+  res.render("listings/edit.ejs", { listing, originalImageUrl, values: {} });
 };
 
 
@@ -334,15 +355,23 @@ module.exports.updateListing = async (req, res) => {
     return res.redirect(`/listings/${id}`);
   }
 
-  // Re-geocode only when the location actually changed
-  const locationChanged = req.body.listing.location && req.body.listing.location !== listing.location;
+  // Re-resolve when the place changed, or when the stored point is missing or the [0, 0] placeholder.
+  const form = req.body.listing;
+  const placeChanged = form.location !== listing.location || form.country !== listing.country;
+  let geometry = listing.geometry;
+  if (placeChanged || !hasRealLocation(listing.geometry)) {
+    try {
+      geometry = await resolveLocation(form);
+    } catch (err) {
+      if (err.statusCode !== 422) throw err;
+      const originalImageUrl = ((listing.image && listing.image.url) || "").replace("/upload", "/upload/w_250");
+      return rejectForm(res, "listings/edit.ejs", req.file, err, { listing, originalImageUrl, values: form });
+    }
+  }
 
   // Update basic fields (price arrives in rupees, stored as paise)
-  applyListingForm(listing, req.body.listing);
-
-  if (locationChanged) {
-    listing.geometry = await geocoder.geocode(req.body.listing.location);
-  }
+  applyListingForm(listing, form);
+  listing.geometry = geometry;
 
   // Update image if new uploaded
   if (typeof req.file !== "undefined") {

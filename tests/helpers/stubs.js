@@ -23,12 +23,22 @@ require.cache[cloudConfigPath] = {
   exports: { storage: fakeStorage, cloudinary: {} },
 };
 
-// Mapbox -> fixed point. Tests can count calls via geocodeCalls.
+// Mapbox -> one candidate with a fixed point and no country (so the country
+// check is skipped). Tests can count queries via geocodeCalls and script the
+// answer with setSearch(fn) / resetSearch().
 const geocoder = require("../../utils/geocode");
 const geocodeCalls = [];
-geocoder.geocode = async (location) => {
-  geocodeCalls.push(location);
-  return { type: "Point", coordinates: [73.8, 15.5] };
+const defaultSearch = async (query) => [
+  { geometry: { type: "Point", coordinates: [73.8, 15.5] }, countryCode: null, countryName: null, placeName: query },
+];
+let currentSearch = defaultSearch;
+geocoder.search = async (query) => {
+  geocodeCalls.push(query);
+  return currentSearch(query);
 };
 
-module.exports = { geocodeCalls };
+module.exports = {
+  geocodeCalls,
+  setSearch: (fn) => { currentSearch = fn; },
+  resetSearch: () => { currentSearch = defaultSearch; geocodeCalls.length = 0; },
+};

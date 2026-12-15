@@ -1,4 +1,5 @@
 <% layout("/layout/boilerplate") %>
+<% const v = Object.assign({}, { title: listing.title, description: listing.description, country: listing.country, location: listing.location, maxGuests: listing.maxGuests, timezone: timezoneOf(listing) }, values || {}); %>
 <div class="row mt-3">
   <div class="col-8 offset-2">
 
@@ -12,7 +13,7 @@ novalidate class="needs-validation" enctype="multipart/form-data">
     <input
       id="title"
       name="listing[title]"
-      value="<%= listing.title %>"
+      value="<%= v.title %>"
       type="text"
       class="form-control"
     />
@@ -23,7 +24,7 @@ novalidate class="needs-validation" enctype="multipart/form-data">
       id="description"
       name="listing[description]"
       class="form-control"
-    ><%= listing.description %></textarea>
+    ><%= v.description %></textarea>
   </div>
     <div class="mb-3">
       Original Listing Image <br/>
@@ -45,7 +46,7 @@ novalidate class="needs-validation" enctype="multipart/form-data">
     <input
       id="price"
       name="listing[price]"
-      value="<%= paiseToRupeesString(nightlyPaiseOf(listing)) %>"
+      value="<%= v.price !== undefined ? v.price : paiseToRupeesString(nightlyPaiseOf(listing)) %>"
       type="number"
       step="0.01"
       min="0"
@@ -54,13 +55,12 @@ novalidate class="needs-validation" enctype="multipart/form-data">
   </div>
   <div class="mb-3 col-8">
     <label for="country" class="form-label">Country</label>
-    <input
-      id="country"
-      name="listing[country]"
-      value="<%= listing.country %>"
-      type="text"
-      class="form-control"
-    />
+    <select id="country" name="listing[country]" class="form-select" required>
+      <option value="" <%= !COUNTRY_NAMES.includes(v.country) ? "selected" : "" %> disabled>Select a country</option>
+      <% COUNTRY_NAMES.forEach((c) => { %>
+        <option value="<%= c %>" <%= v.country === c ? "selected" : "" %>><%= c %></option>
+      <% }) %>
+    </select>
   </div>
 </div>
 
@@ -69,7 +69,7 @@ novalidate class="needs-validation" enctype="multipart/form-data">
     <input
       id="location"
       name="listing[location]"
-      value="<%= listing.location %>"
+      value="<%= v.location %>"
       type="text"
       class="form-control"
     />
@@ -77,11 +77,15 @@ novalidate class="needs-validation" enctype="multipart/form-data">
   <div class="row">
     <div class="mb-3 col-4">
       <label for="maxGuests" class="form-label">Max guests</label>
-      <input id="maxGuests" name="listing[maxGuests]" value="<%= listing.maxGuests %>" type="number" min="1" max="16" class="form-control" />
+      <input id="maxGuests" name="listing[maxGuests]" value="<%= v.maxGuests %>" type="number" min="1" max="16" class="form-control" />
     </div>
     <div class="mb-3 col-8">
       <label for="timezone" class="form-label">Timezone</label>
-      <input id="timezone" name="listing[timezone]" value="<%= listing.timezone %>" type="text" class="form-control" />
+      <select id="timezone" name="listing[timezone]" class="form-select" required>
+        <% TIMEZONES.forEach((tz) => { %>
+          <option value="<%= tz %>" <%= v.timezone === tz ? "selected" : "" %>><%= tz.replace(/_/g, " ") %></option>
+        <% }) %>
+      </select>
     </div>
   </div>
   <div class="mb-3">

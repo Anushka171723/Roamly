@@ -1,3 +1,4 @@
+const { isAllowedTimezone } = require("../config/timezones");
 // Reads listing pricing in integer paise, tolerating legacy listings that only
 // have the old rupee `price` field (no data migration is run).
 const config = require("../config/booking");
@@ -34,8 +35,10 @@ function effectivePricing(listing) {
   };
 }
 
+// Old listings may hold free-text values such as "delhi"; those fall back to the default.
 function timezoneOf(listing) {
-  return (listing && listing.timezone) || config.DEFAULT_TIMEZONE;
+  const tz = listing && listing.timezone;
+  return isAllowedTimezone(tz) ? tz : config.DEFAULT_TIMEZONE;
 }
 
 function maxGuestsOf(listing) {
