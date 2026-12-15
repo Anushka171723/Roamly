@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
-    "test:one": "node --test --test-concurrency=1"
+    "test:one": "node --test --test-concurrency=1",
+    "test:coverage": "node --test --test-concurrency=1 --experimental-test-coverage \"tests/**/*.test.js\""
   },
   "keywords": [],
   "author": "",
@@ -16,6 +17,7 @@
   "description": "",
   "dependencies": {
     "@mapbox/mapbox-sdk": "^0.16.2",
+    "cloudinary": "^1.41.3",
     "connect-flash": "^0.1.1",
     "connect-mongo": "^6.0.0",
     "cookie-parser": "^1.4.7",
@@ -24,10 +26,8 @@
     "ejs-mate": "^4.0.0",
     "express": "^4.22.1",
     "express-session": "^1.19.0",
-    "flash": "^1.1.0",
     "joi": "^18.0.2",
     "method-override": "^3.0.0",
-    "mongo": "^0.1.0",
     "mongoose": "^8.21.1",
     "multer": "^2.0.2",
     "multer-storage-cloudinary": "^4.0.0",
