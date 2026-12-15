@@ -8,7 +8,7 @@ Design documents and the task checklist live in [`.kiro/specs/roamly-booking-eng
 
 ## Features
 
-- **Listings** with images (Cloudinary), geocoded map pins (Mapbox), categories, and host-editable pricing settings (nightly rate, cleaning fee, weekend multiplier, weekly/monthly discounts, seasonal rules).
+- **Listings** with images (Cloudinary), geocoded map pins (Mapbox), categories, and host-editable pricing settings (nightly rate, cleaning fee, weekend multiplier, weekly/monthly discounts, seasonal rules). Country and timezone are dropdowns validated server-side. The location is geocoded as "Location, Country"; a place that can't be found, or that Mapbox places in a different country, is rejected with a form error instead of being saved. A listing with no usable pin shows "Location map unavailable".
 - **Booking engine**: 10-minute holds, checkout, confirmation, cancellation, completion. Dates are calendar dates, stays are `[checkIn, checkOut)`.
 - **Dashboards**: guest "My Trips" (Upcoming / Current / Past / Cancelled) and a host bookings page with filters and earnings.
 - **Pricing and refunds** computed in integer paise, snapshotted onto every booking (rules below).
@@ -44,7 +44,7 @@ Never commit `.env`. Only `.env.example` (names, no values) is tracked.
 
 ### Sample data
 
-`node init/index.js --confirm` replaces **all** listings in the target database with sample data. It refuses to run without `--confirm` or when `NODE_ENV=production`. Sample listings get a placeholder map point `[0, 0]`; set `SEED_OWNER_ID` to an existing user's id.
+`node init/index.js --confirm` replaces **all** listings in the target database with sample data. It refuses to run without `--confirm` or when `NODE_ENV=production`. The 29 samples use hand-entered coordinates and timezones from `init/coordinates.js` (no Mapbox call while seeding); set `SEED_OWNER_ID` to an existing user's id.
 
 ## Tests
 

@@ -13,17 +13,17 @@ if (process.env.NODE_ENV !== "production") {
 const MONGO_URL = process.env.ATLASDB_URL || "mongodb://127.0.0.1:27017/wanderlust";
 // Owner for the sample listings: set SEED_OWNER_ID to an existing user's _id.
 const OWNER_ID = process.env.SEED_OWNER_ID || "699c2633d7221c8891e97b42";
-// The schema requires a GeoJSON point. The samples carry no coordinates, so they
-// get a placeholder (their map pin is wrong until the listing is edited).
-const PLACEHOLDER_GEOMETRY = { type: "Point", coordinates: [0, 0] };
+// The schema requires a GeoJSON point. Real coordinates and timezones for each
+// sample live in ./coordinates.js (looked up by location + country), so seeding
+// never needs the Mapbox API. A sample without an entry is a bug: fail loudly.
+const PLACES = require("./coordinates.js");
 
 function buildDocs() {
-  return initData.data.map((obj) => ({
-    category: "Rooms",
-    ...obj,
-    geometry: obj.geometry || PLACEHOLDER_GEOMETRY,
-    owner: OWNER_ID,
-  }));
+  return initData.data.map((obj) => {
+    const place = PLACES[`${obj.location}|${obj.country}`];
+    if (!place) throw new Error(`No coordinates for sample listing "${obj.title}" (${obj.location}, ${obj.country})`);
+    return { category: "Rooms", ...obj, geometry: place.geometry, timezone: place.timezone, owner: OWNER_ID };
+  });
 }
 
 async function initDB() {
