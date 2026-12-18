@@ -4,8 +4,6 @@ A rental marketplace (listings, reviews, image uploads, maps) with a booking eng
 
 **Stack:** Node.js 24 · Express 4 · EJS (ejs-mate) · MongoDB / Mongoose 8 · Passport (local) · Cloudinary · Mapbox · Razorpay (test mode, optional).
 
-Design documents and the task checklist live in [`.kiro/specs/roamly-booking-engine/`](.kiro/specs/roamly-booking-engine/) (`requirements.md`, `design.md`, `tasks.md`, `audit.md`).
-
 ## Features
 
 - **Listings** with images (Cloudinary), geocoded map pins (Mapbox), categories, and host-editable pricing settings (nightly rate, cleaning fee, weekend multiplier, weekly/monthly discounts, seasonal rules). Country and timezone are dropdowns validated server-side. The location is geocoded as "Location, Country"; a place that can't be found, or that Mapbox places in a different country, is rejected with a form error instead of being saved. A listing with no usable pin shows "Location map unavailable".
@@ -135,4 +133,4 @@ tests/             acceptance, unit, integration and HTTP tests
 
 ## Not included
 
-Docker, docker-compose and CI workflows are **not** part of this project yet. The checklist items for them are marked deferred in `tasks.md`.
+Docker, docker-compose and CI workflows are **not** part of this project yet.
