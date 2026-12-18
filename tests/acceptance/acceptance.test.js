@@ -1,5 +1,5 @@
-// Consolidated acceptance suite for Requirement 17.2. Each numbered test maps to
-// one acceptance criterion and runs through the real HTTP stack where it can.
+// Consolidated acceptance suite. Each numbered test covers one core scenario and
+// runs through the real HTTP stack where it can.
 // Finer-grained cases live in tests/unit, tests/integration and tests/http.
 const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert");
@@ -37,7 +37,7 @@ const form = (listing, extra = {}) => ({
   ...extra,
 });
 
-test("17.2.1 twenty parallel requests for the same dates: exactly one succeeds", async () => {
+test("acceptance 1: twenty parallel requests for the same dates: exactly one succeeds", async () => {
   const listing = await createListing(await createUser());
   const agents = [];
   for (let i = 0; i < 20; i++) agents.push(await loginAgent(app, await createUser()));
@@ -48,7 +48,7 @@ test("17.2.1 twenty parallel requests for the same dates: exactly one succeeds",
   await assertNightInvariants();
 });
 
-test("17.2.2 adjacent stays (check-out day = next check-in day) both succeed", async () => {
+test("acceptance 2: adjacent stays (check-out day = next check-in day) both succeed", async () => {
   const listing = await createListing(await createUser());
   const [a, b] = [await createUser(), await createUser()];
   const first = await svc.createHold({ guestId: a._id, listingId: listing._id, checkIn: "2026-12-20", checkOut: "2026-12-23", guests: 1 });
@@ -59,7 +59,7 @@ test("17.2.2 adjacent stays (check-out day = next check-in day) both succeed", a
   await assertNightInvariants();
 });
 
-test("17.2.3 idempotent retry: same key + same request -> same booking; same key + different request -> 409", async () => {
+test("acceptance 3: idempotent retry: same key + same request -> same booking; same key + different request -> 409", async () => {
   const listing = await createListing(await createUser());
   const agent = await loginAgent(app, await createUser());
   const body = form(listing);
@@ -73,7 +73,7 @@ test("17.2.3 idempotent retry: same key + same request -> same booking; same key
   assert.strictEqual(await BookingNight.countDocuments(), 3);
 });
 
-test("17.2.4 pricing boundaries: 6/7 and 27/28 nights, Friday/Saturday, seasonal start/end, rounding", () => {
+test("acceptance 4: pricing boundaries: 6/7 and 27/28 nights, Friday/Saturday, seasonal start/end, rounding", () => {
   const base = { nightlyPaise: 100000, cleaningFeePaise: 0, weekendMultiplierBps: 10000, weeklyDiscountBps: 1000, monthlyDiscountBps: 2000, seasonalRules: [] };
   const L = (p = {}) => ({ pricing: { ...base, ...p } });
   const discount = (n) => quote(L(), "2026-12-01", addDays("2026-12-01", n)).lengthDiscountBps;
@@ -98,7 +98,7 @@ test("17.2.4 pricing boundaries: 6/7 and 27/28 nights, Friday/Saturday, seasonal
   assert.ok(odd.lines.every((l) => Number.isInteger(l.paise)));
 });
 
-test("17.2.5 refund boundaries: 7, 6, 3 and 2 days; midnight in the listing timezone", () => {
+test("acceptance 5: refund boundaries: 7, 6, 3 and 2 days; midnight in the listing timezone", () => {
   const pricing = { nightlyAfterDiscountPaise: 300000, cleaningFeePaise: 20000, serviceFeePaise: 45000, taxableBasePaise: 365000, taxPaise: 43800, totalPaise: 408800 };
   const booking = { checkIn: "2026-12-20", status: "confirmed", listingTimezone: "Asia/Kolkata", pricing, cancellationPolicy: config.DEFAULT_CANCELLATION_POLICY };
   const nightlyRefund = (days) => computeRefund(booking, { role: "guest", today: addDays(booking.checkIn, -days), wasPaid: true }).nightlyPaise;
@@ -114,7 +114,7 @@ test("17.2.5 refund boundaries: 7, 6, 3 and 2 days; midnight in the listing time
   assert.strictEqual(svc.cancellability(booking).daysBefore, 6);
 });
 
-test("17.2.6 cancelling releases the nights so another guest can book them", async () => {
+test("acceptance 6: cancelling releases the nights so another guest can book them", async () => {
   const listing = await createListing(await createUser());
   const [a, b] = [await createUser(), await createUser()];
   const { booking } = await svc.createHold({ guestId: a._id, listingId: listing._id, checkIn: "2026-12-20", checkOut: "2026-12-23", guests: 1 });
@@ -128,7 +128,7 @@ test("17.2.6 cancelling releases the nights so another guest can book them", asy
   await assertNightInvariants();
 });
 
-test("17.2.7 review gating: only after a completed stay, once per booking", async () => {
+test("acceptance 7: review gating: only after a completed stay, once per booking", async () => {
   const host = await createUser();
   const listing = await createListing(host);
   const guest = await createUser();
@@ -145,7 +145,7 @@ test("17.2.7 review gating: only after a completed stay, once per booking", asyn
   assert.strictEqual(await Review.countDocuments(), 1);
 });
 
-test("17.2.8 unauthorized access is rejected (anonymous, third party, host-only, guest-only)", async () => {
+test("acceptance 8: unauthorized access is rejected (anonymous, third party, host-only, guest-only)", async () => {
   const host = await createUser();
   const listing = await createListing(host);
   const guest = await createUser();

@@ -27,7 +27,7 @@ function validatePassword(password) {
 }
 
 // Check if email exists (for real-time validation)
-// Decision (task S.6): these live checks are kept for signup UX. They reveal
+// Decision: these live checks are kept for signup UX. They reveal
 // whether an email/username exists, but so does the signup form itself, so the
 // residual risk is accepted. Mitigations: strings only (no query operators),
 // per-IP rate limit (routes/user.js), and CSRF token required.

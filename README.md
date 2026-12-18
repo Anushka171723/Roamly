@@ -35,6 +35,7 @@ You need a reachable MongoDB (`ATLASDB_URL`). `npm start` also builds indexes an
 | `SECRET` | Session and session-store encryption secret |
 | `CLOUD_NAME`, `CLOUD_API_KEY`, `CLOUD_API_SECRET` | Cloudinary image uploads |
 | `MAP_TOKEN` | Mapbox token (geocoding and map) |
+| `SEED_OWNER_ID` | Optional. User id that owns the sample listings created by `node init/index.js --confirm` |
 | `PAYMENTS_PROVIDER` | `simulated` (default) or `razorpay` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay **test** keys; used only when `PAYMENTS_PROVIDER=razorpay` |
 
@@ -54,7 +55,7 @@ npm run test:coverage                             # whole suite with Node's buil
 
 The suite uses Node's built-in runner, `supertest` and `mongodb-memory-server` (each test file starts its own in-memory MongoDB, so a first run downloads a MongoDB binary). It needs no `.env`, Atlas, Cloudinary, Mapbox or Razorpay access: external services are stubbed in `tests/helpers/stubs.js`. Time-dependent tests freeze the clock (`utils/clock.js`) instead of waiting.
 
-`tests/acceptance/acceptance.test.js` is the consolidated acceptance suite: one named test for each scenario in Requirement 17.2 (parallel booking, adjacent stays, idempotent retry, pricing boundaries, refund boundaries, cancellation releasing nights, review gating, unauthorized access). Finer-grained cases are in `tests/unit`, `tests/integration` and `tests/http`.
+`tests/acceptance/acceptance.test.js` is the consolidated acceptance suite: one named test for each core scenario (parallel booking, adjacent stays, idempotent retry, pricing boundaries, refund boundaries, cancellation releasing nights, review gating, unauthorized access). Finer-grained cases are in `tests/unit`, `tests/integration` and `tests/http`.
 
 Under heavy machine load a test file can fail with `Instance failed to start within 10000ms` (the in-memory MongoDB startup timeout). That is environmental; rerun the file.
 

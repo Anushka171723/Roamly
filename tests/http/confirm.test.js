@@ -1,4 +1,4 @@
-// Confirmation now happens through checkout (task 6.2 replaced the interim
+// Confirmation now happens through checkout (checkout replaced the interim
 // POST /bookings/:id/confirm). Every scenario the interim route covered is kept
 // here, exercised through the checkout flow.
 const { test, before, after, beforeEach, afterEach } = require("node:test");

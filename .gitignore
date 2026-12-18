@@ -28,6 +28,3 @@ Desktop.ini
 
 # Unused learning sandbox; contains a hardcoded session secret. Never commit.
 classroom/
-
-# Local AI-tool specs and planning notes (kept on disk, not published)
-.kiro/

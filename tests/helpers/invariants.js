@@ -3,7 +3,7 @@ const Booking = require("../../models/booking");
 const BookingNight = require("../../models/bookingNight");
 const { NIGHT_OWNING_STATUSES } = require("../../services/bookingState");
 
-// I1-I3 from the design: no night owned twice (index), nights only owned by
+// Booking invariants I1-I3: no night owned twice (index), nights only owned by
 // live bookings, and every active booking owns exactly its nights.
 async function assertNightInvariants() {
   const nights = await BookingNight.find().lean();
